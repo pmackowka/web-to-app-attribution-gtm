@@ -28,7 +28,7 @@ npm run simulate  # regeneruje simulation/simulation.csv (ścieżki → parametr
 
 - **Żadnych nazw klientów, byłych pracodawców, agencji, sieci z realnych wdrożeń, domen, ID aplikacji, OneLinków, projektów BigQuery ani identyfikatorów GA** — w kodzie, README, testach, opisie repo i commitach. Przykłady zawsze fikcyjne.
 - Zgoda: oba tagi tylko przy `ad_storage` i `analytics_storage` (ustawienie po stronie GTM, opis w README).
-- Commity: Conventional Commits po polsku (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`).
+- Commity: prefiks Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `ci:`, `build:`, `chore:`, `perf:`, `revert:`) + opis po polsku w trybie rozkazującym, ≤ 72 znaki.
 - Push na GitHub tylko na wyraźne polecenie.
 
 ## Następna iteracja
