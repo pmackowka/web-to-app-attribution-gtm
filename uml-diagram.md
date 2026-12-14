@@ -103,7 +103,7 @@ sequenceDiagram
     S->>S: rozpoznaj źródło ruchu<br/>[parser.getData]
     C-->>S: GA client id z _ga i poprzednie źródło z _smsc<br/>[parser.getClientID, saver.getStoredValue]
     S->>C: utwórz albo nadpisz _smsc (źródło ruchu, 30 dni)<br/>[saver.pickCorrectData, saver.storeValue]
-    Note over S,C: model domyślny lastClick nadpisze kampanię także późniejszym wejściem direct
+    Note over S,C: model domyślny lastClick: późniejsze wejście direct nie nadpisuje kampanii
     S->>W: podmień linki do sklepów na OneLink<br/>[generator.generateUrl]
 
     opt baner dorysowany po DOM Ready
@@ -135,9 +135,9 @@ Kolory: 🟧 gotowy tag GA4 (spoza projektu), 🟩 nasze tagi Custom HTML, 🟦 
 | `_ga` | 🟧 Google tag (GA4), nasz tag tylko czyta | 3 | ustala GA | `GA1.1.1234567890.1700000000` | identyfikator przeglądarki, z niego `cid` i `af_sub4` |
 | `_smtd` | 🟩 `helper.topDomain` | 7 | kasowane od razu | `1` | test, na jakiej domenie da się ustawić cookie |
 | `_smsess` | 🟩 `parser.isOutsideTraffic` | 8 | do końca sesji przeglądarki | `true` | flaga „źródło tej sesji już odczytane” |
-| `_smsc` | 🟩 `saver.storeValue` | 11 | 30 dni | `{"source":"google","medium":"cpc",…}` | zapamiętane źródło ruchu |
+| `_smsc` | 🟩 `saver.storeValue` | 11 | 30 dni | `%7B%22source%22%3A%22google%22…` (zakodowany JSON) | zapamiętane źródło ruchu |
 
-Gdy `_ga` nie istnieje w chwili zapisu, `cid` w `_smsc` zostaje pusty aż do następnego wejścia z zewnątrz.
+Gdy `_ga` nie istnieje w chwili zapisu, tag doczytuje `cid` przy następnym uruchomieniu.
 
 ## Elementy
 
