@@ -1,3 +1,10 @@
+# Przepływ:
+#   zmiany w katalogu roboczym
+# ┌ → git porównuje nieśledzone pliki z wzorcami   ◀ TU JESTEŚ: wejście do .gitignore
+# └ → pasujące znikają z git status i git add .
+#   → git commit → git push na publiczne repo
 node_modules/
 .DS_Store
 *.log
+HANDOFF.md
+WZORZEC-OUTPUTU.md
