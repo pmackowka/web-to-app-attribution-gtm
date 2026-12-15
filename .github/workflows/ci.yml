@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
-      # Node 24: package.json wymaga >= 20, a Node 20 jest wycofywany na runnerach.
+      # Node 24 testuje na nowszej wersji niż minimum z package.json (>= 22).
       - uses: actions/setup-node@v7
         with:
           node-version: 24
