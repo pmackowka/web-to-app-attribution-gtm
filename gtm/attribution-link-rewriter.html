@@ -3,14 +3,21 @@
  * Attribution Link Rewriter — atrybucja web → app
  *
  * Tag GTM (Custom HTML). Zapamiętuje źródło ruchu webowego (UTM, gclid/dclid/fbclid,
- * GA client id) i dokleja je do linków prowadzących do aplikacji (AppsFlyer OneLink,
- * opcjonalnie Firebase Dynamic Link), żeby instalacja i zakup w aplikacji dostały
- * atrybucję do kampanii, która przyprowadziła użytkownika na www.
+ * GA client id) i dokleja je do linków prowadzących do aplikacji (AppsFlyer OneLink),
+ * żeby instalacja i zakup w aplikacji dostały atrybucję do kampanii, która
+ * przyprowadziła użytkownika na www.
  *
- * Triggery: DOM Ready, custom event `page`, custom event `mobile_app_banner`.
+ * Triggery: DOM Ready, custom event `mobile_app_banner`.
  * Szczegóły: README.md.
  *
  * Kod celowo w ES5 — kompilator Custom HTML w GTM nie przepuszcza ES6.
+ *
+ * Przepływ:
+ *   wejście na stronę → GTM (DOM Ready / mobile_app_banner)
+ * ┌ → parser: źródło z URL i referrera   ◀ TU JESTEŚ: wejście do attribution-link-rewriter.html
+ * │ → saver: wybór źródła i zapis w cookie _smsc
+ * └ → generator: link do sklepu → OneLink z parametrami
+ *   → klik w baner → AppsFlyer → instalacja → BigQuery
  */
 (function() {
 'use strict';
@@ -28,17 +35,8 @@ var storage = "cookie";
 // Czas życia cookie `_smsc` w dniach (90 = bliżej okna atrybucji GA)
 var cookieDays = 30;
 
-// Model atrybucji: "default" (last non-direct), "lastClick", "lastPaid"
-var attribution = "lastClick";
-
 // Wariant mapowania parametrów OneLink: "v1", "v2" lub "v3" (tabela w README)
 var version = "v2";
-
-// Firebase Dynamic Links — Google wyłączył usługę 25.08.2025, zostaw false
-var useDynamicLinks = false;
-
-// false = pomijaj planszę preview Dynamic Link (doklejane efr=1)
-var useDynamicLinksPreview = false;
 
 // true = ruch web→app raportowany w AppsFlyer jako retargeting (jak sieci retargetingowe)
 var isRetargeting = false;
@@ -53,18 +51,10 @@ var LINK_SELECTORS = [
 // Konfiguracja aplikacji per marka. Wartości przykładowe — podmień na własne.
 var APPS = {
     brand_a: {
-        oneLinkURL: "https://example-shop.onelink.me/AbCd",
-        dynamicLinkURL: "https://exampleshop.page.link/abc1",
-        androidAppId: "pl.example.shop",
-        iosAppId: "pl.example.shop",
-        appStoreId: "1000000001"
+        oneLinkURL: "https://example-shop.onelink.me/AbCd"
     },
     brand_b: {
-        oneLinkURL: "https://example-outlet.onelink.me/EfGh",
-        dynamicLinkURL: "https://exampleoutlet.page.link/efg2",
-        androidAppId: "pl.example.outlet",
-        iosAppId: "pl.example.outlet",
-        appStoreId: "1000000002"
+        oneLinkURL: "https://example-outlet.onelink.me/EfGh"
     }
 };
 
@@ -211,17 +201,12 @@ var parser = (function() {
      */
     instance.isOutsideTraffic = function(url, referrer) {
         var refHost = instance.parseReferrer(referrer);
-        // FIX: wejście płatne i z UTM też otwiera sesję źródła. Bez tego w SPA
-        // wirtualna odsłona (URL bez parametrów, document.referrer nadal z Google)
-        // liczyła się jako nowe wejście z wyszukiwarki i nadpisywała kampanię.
         if (instance.isPaid(url, referrer)) {
-            helper.makeCookie(COOKIE_NAME, "true");
             return true;
         }
         var utms = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
         for (var i = 0; i < utms.length; i++) {
             if (helper.getParam(utms[i], url)) {
-                helper.makeCookie(COOKIE_NAME, "true");
                 return true;
             }
         }
@@ -360,7 +345,6 @@ var parser = (function() {
             "dclid": instance.parseDclid(url),
             "fbclid": instance.parseFbclid(url),
             // FIX: isPaid dostawał tylko url, bez referrera
-            "paid": instance.isPaid(url, referrer),
             "clickid": instance.parseClickID(url),
             "cid": instance.getClientID()
         };
@@ -370,7 +354,7 @@ var parser = (function() {
 })();
 
 /* ==========================================================================
- * SAVER — zapis i wybór źródła ruchu wg modelu atrybucji
+ * SAVER — zapis i wybór źródła ruchu (last non-direct click)
  * ========================================================================== */
 var saver = (function() {
     var instance = {};
@@ -382,10 +366,15 @@ var saver = (function() {
             try {
                 return localStorage.getItem(COOKIE_NAME);
             } catch (e) {
-                return null;
+                // localStorage niedostępny — czytamy cookie, do którego spadł zapis
             }
         }
-        return helper.getCookie(COOKIE_NAME);
+        var raw = helper.getCookie(COOKIE_NAME);
+        try {
+            return decodeURIComponent(raw);
+        } catch (e) {
+            return raw;
+        }
     };
 
     instance.storeValue = function(strValue, method) {
@@ -396,7 +385,7 @@ var saver = (function() {
                 // localStorage niedostępny (tryb prywatny, blokada) — spadamy na cookie
             }
         }
-        return helper.makeCookie(COOKIE_NAME, strValue, cookieDays);
+        return helper.makeCookie(COOKIE_NAME, encodeURIComponent(strValue), cookieDays);
     };
 
     /**
@@ -407,33 +396,20 @@ var saver = (function() {
             return null;
         }
         try {
-            return JSON.parse(strValue);
+            var value = JSON.parse(strValue);
+            return value && typeof value === "object" ? value : null;
         } catch (e) {
             return null;
         }
     };
 
     /**
-     * Wybiera, które dane zapisać: poprzednie czy bieżące.
-     *
-     * default   — last non-direct click (jak Universal Analytics)
-     * lastClick — zawsze bieżąca sesja
-     * lastPaid  — ruch płatny nadpisywany tylko przez inny ruch płatny (jak Campaign Manager)
+     * Wybiera, które dane zapisać: poprzednie czy bieżące. Last non-direct click
+     * (w GA4: „Paid and organic last click”): wejście direct nie nadpisuje zapisanego
+     * źródła, chyba że żadnego jeszcze nie ma.
      */
-    instance.pickCorrectData = function(previousData, currentData, model) {
-        if (!previousData) {
-            return currentData;
-        }
-        if (model == "lastClick") {
-            return currentData;
-        }
-        if (model == "lastPaid") {
-            if (currentData.paid || !previousData.paid) {
-                return currentData;
-            }
-            return previousData;
-        }
-        if (currentData.source == "direct") {
+    instance.pickCorrectData = function(previousData, currentData) {
+        if (previousData && currentData.source == "direct") {
             return previousData;
         }
         return currentData;
@@ -442,7 +418,7 @@ var saver = (function() {
     /**
      * Jedyna publiczna metoda: zwraca dane o źródle ruchu do doklejenia do linku.
      */
-    instance.getTrafficData = function(url, referrer, method, model, testing) {
+    instance.getTrafficData = function(url, referrer, method, testing) {
         // FIX: isOutsideTraffic ma efekt uboczny (ustawia _smsess) — oryginał wołał go
         // dwa razy w trybie testing, przez co drugi wynik był zawsze false
         var outside = parser.isOutsideTraffic(url, referrer);
@@ -452,7 +428,8 @@ var saver = (function() {
         if (outside) {
             var currentData = parser.getData(url, referrer);
             var previousData = instance.parseData(instance.getStoredValue(method));
-            var data = instance.pickCorrectData(previousData, currentData, model);
+            var data = instance.pickCorrectData(previousData, currentData);
+            data.cid = parser.getClientID() || data.cid;
             var strData = JSON.stringify(data);
             if (testing) {
                 console.log("[SmartScript] stored in " + method + ": " + strData);
@@ -461,14 +438,16 @@ var saver = (function() {
             return data;
         }
         // FIX: oryginał logował dane do konsoli także na produkcji
-        return instance.parseData(instance.getStoredValue(method)) || parser.getData(url, referrer);
+        var stored = instance.parseData(instance.getStoredValue(method)) || parser.getData(url, referrer);
+        stored.cid = parser.getClientID() || stored.cid;
+        return stored;
     };
 
     return instance;
 })();
 
 /* ==========================================================================
- * GENERATOR — budowa linku OneLink / Dynamic Link
+ * GENERATOR — budowa linku OneLink
  * ========================================================================== */
 var generator = (function() {
     var instance = {};
@@ -569,28 +548,20 @@ var generator = (function() {
         return out.length ? base + "?" + out.join("&") : base;
     }
 
-    function applyParams(links, params, fn) {
+    function applyParams(link, params, fn) {
         for (var i = 0; i < params.length; i++) {
-            var p = params[i];
-            if (p.one && links.oneLink) {
-                links.oneLink = fn(links.oneLink, p.one, p.value);
-            }
-            if (p.dynamic && links.dynamicLink) {
-                links.dynamicLink = fn(links.dynamicLink, p.dynamic, p.value);
-            }
-            if (p.deep && links.deepLink) {
-                links.deepLink = fn(links.deepLink, p.deep, p.value);
-            }
+            link = fn(link, params[i].name, params[i].value);
         }
+        return link;
     }
 
     /**
      * Buduje finalny link do aplikacji.
      *
      * @param {string} currentURL bieżący href linku — zwracany bez zmian, gdy nie podmieniamy
-     * @param {object} appData konfiguracja OneLink / Dynamic Link
+     * @param {object} appData konfiguracja OneLink ({oneLinkURL})
      * @param {object} trafficData dane z saver.getTrafficData
-     * @param {array} additionalParams parametry doklejane, np. {"one": "af_sub1", "value": "x"}
+     * @param {array} additionalParams parametry doklejane, np. {"name": "af_sub1", "value": "x"}
      * @param {array} overwriteParams parametry nadpisywane
      * @param {boolean} testing pomija warunek desktop/OneLink/Facebook
      */
@@ -600,50 +571,23 @@ var generator = (function() {
                 return currentURL;
             }
         }
-        var links = {
-            oneLink: appData.oneLinkURL,
-            dynamicLink: appData.dynamicLinkURL,
-            deepLink: appData.deepLinkURL
-        };
-
-        // Bazowy OneLink
-        if (links.oneLink) {
-            if (trafficData.source && trafficData.medium) {
-                links.oneLink = addParam(links.oneLink, "pid", trafficData.source + "|" + trafficData.medium + "|www");
-            } else {
-                links.oneLink = addParam(links.oneLink, "pid", "af_smartscript");
-            }
-            links.oneLink = addParam(links.oneLink, "c", trafficData.campaign);
-            links.oneLink = addParam(links.oneLink, "af_ad", trafficData.ad);
-            links.oneLink = addParam(links.oneLink, "af_keywords", trafficData.keyword);
+        if (!appData.oneLinkURL) {
+            return currentURL;
         }
 
-        // Bazowy Dynamic Link
-        if (links.dynamicLink) {
-            links.dynamicLink = addParam(links.dynamicLink, "utm_source", trafficData.source);
-            links.dynamicLink = addParam(links.dynamicLink, "utm_medium", trafficData.medium);
-            links.dynamicLink = addParam(links.dynamicLink, "utm_campaign", trafficData.campaign);
-            links.dynamicLink = addParam(links.dynamicLink, "utm_content", trafficData.ad);
-            links.dynamicLink = addParam(links.dynamicLink, "utm_term", trafficData.keyword);
-            links.dynamicLink = addParam(links.dynamicLink, "gclid", trafficData.gclid);
-            links.dynamicLink = addParam(links.dynamicLink, "apn", appData.androidAppId);
-            links.dynamicLink = addParam(links.dynamicLink, "ibi", appData.iosAppId);
-            links.dynamicLink = addParam(links.dynamicLink, "isi", appData.appStoreId);
-        }
-
-        applyParams(links, additionalParams || [], addParam);
-        applyParams(links, overwriteParams || [], updateParam);
-
-        var result;
-        if (links.dynamicLink) {
-            links.dynamicLink = addParam(links.dynamicLink, "link", links.deepLink);
-        }
-        if (links.oneLink && links.dynamicLink) {
-            // FIX: af_r nie był enkodowany — parametry Dynamic Linka wpadały do OneLinka
-            result = addParam(links.oneLink, "af_r", links.dynamicLink);
+        var result = appData.oneLinkURL;
+        if (trafficData.source && trafficData.medium) {
+            result = addParam(result, "pid", trafficData.source + "|" + trafficData.medium + "|www");
         } else {
-            result = links.oneLink || links.dynamicLink;
+            result = addParam(result, "pid", "af_smartscript");
         }
+        result = addParam(result, "c", trafficData.campaign);
+        result = addParam(result, "af_ad", trafficData.ad);
+        result = addParam(result, "af_keywords", trafficData.keyword);
+
+        result = applyParams(result, additionalParams || [], addParam);
+        result = applyParams(result, overwriteParams || [], updateParam);
+
         if (testing) {
             console.log("[SmartScript] " + result);
         }
@@ -699,17 +643,14 @@ function getClickOrAd(trafficData) {
 
 function getAdditionalParams(trafficData) {
     var params = [
-        {"one": "af_channel", "value": "af_web_smartscript"},
-        {"one": "af_sub1", "value": trafficData.source},
-        {"one": "af_sub2", "value": trafficData.medium + "|" + trafficData.campaign},
-        {"one": "af_sub3", "value": getClickOrAd(trafficData)},
-        {"one": "af_sub4", "value": trafficData.cid}
+        {"name": "af_channel", "value": "af_web_smartscript"},
+        {"name": "af_sub1", "value": trafficData.source},
+        {"name": "af_sub2", "value": trafficData.medium + "|" + trafficData.campaign},
+        {"name": "af_sub3", "value": getClickOrAd(trafficData)},
+        {"name": "af_sub4", "value": trafficData.cid}
     ];
     if (isRetargeting) {
-        params.push({"one": "is_retargeting", "value": "true"});
-    }
-    if (useDynamicLinks && !useDynamicLinksPreview) {
-        params.push({"dynamic": "efr", "value": "1"});
+        params.push({"name": "is_retargeting", "value": "true"});
     }
     return params;
 }
@@ -717,21 +658,21 @@ function getAdditionalParams(trafficData) {
 function getOverwriteParams(trafficData) {
     if (version == "v1") {
         return [
-            {"one": "pid", "value": "af_smartscript"},
-            {"one": "c", "value": "af_smartscript_campaign"}
+            {"name": "pid", "value": "af_smartscript"},
+            {"name": "c", "value": "af_smartscript_campaign"}
         ];
     }
     if (version == "v3") {
         var group = getGroupedPID(trafficData);
         return [
-            {"one": "pid", "value": group},
-            {"one": "c", "value": group}
+            {"name": "pid", "value": group},
+            {"name": "c", "value": group}
         ];
     }
     // v2
     return [
-        {"one": "pid", "value": trafficData.source},
-        {"one": "c", "value": trafficData.medium + "|" + trafficData.campaign}
+        {"name": "pid", "value": trafficData.source},
+        {"name": "c", "value": trafficData.medium + "|" + trafficData.campaign}
     ];
 }
 
@@ -743,23 +684,14 @@ function getAppData() {
             break;
         }
     }
-    var app = APPS[brand];
-    return {
-        oneLinkURL: app.oneLinkURL,
-        dynamicLinkURL: useDynamicLinks ? app.dynamicLinkURL : "",
-        deepLinkURL: document.location.href,
-        webLinkURL: document.location.href,
-        androidAppId: app.androidAppId,
-        iosAppId: app.iosAppId,
-        appStoreId: app.appStoreId
-    };
+    return APPS[brand];
 }
 
 /* ==========================================================================
  * URUCHOMIENIE
  * ========================================================================== */
 function overwriteLinks(links) {
-    var trafficData = saver.getTrafficData(document.location.href, document.referrer, storage, attribution, testing);
+    var trafficData = saver.getTrafficData(document.location.href, document.referrer, storage, testing);
     var appData = getAppData();
     var additionalParams = getAdditionalParams(trafficData);
     var overwriteParams = getOverwriteParams(trafficData);
