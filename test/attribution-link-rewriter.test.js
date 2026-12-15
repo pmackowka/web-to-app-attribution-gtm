@@ -101,14 +101,14 @@ test.describe('mapowanie parametrów OneLink', () => {
 test.describe('parser źródła ruchu', () => {
   const host = 'https://www.example-shop.pl/';
   const cases = [
-    { name: 'gclid', url: host + '?gclid=ABC', ref: '', source: 'google', medium: 'cpc', paid: true },
-    { name: 'dclid', url: host + '?dclid=DC', ref: '', source: 'dfa', medium: 'cpm', paid: true },
-    { name: 'fbclid', url: host + '?fbclid=FB', ref: '', source: 'facebook', medium: 'cpc', paid: true },
-    { name: 'organic google', url: host, ref: 'https://www.google.com/', source: 'google', medium: 'organic', paid: false },
-    { name: 'referral', url: host, ref: 'https://blog.example.com/post', source: 'blog.example.com', medium: 'referral', paid: false },
-    { name: 'direct', url: host, ref: '', source: 'direct', medium: '(none)', paid: false },
-    { name: 'wewnętrzny referrer', url: host + 'damskie', ref: host, source: 'direct', medium: '(none)', paid: false },
-    { name: 'utm ma pierwszeństwo przed gclid', url: host + '?utm_source=x&utm_medium=y&gclid=G', ref: '', source: 'x', medium: 'y', paid: true },
+    { name: 'gclid', url: host + '?gclid=ABC', ref: '', source: 'google', medium: 'cpc' },
+    { name: 'dclid', url: host + '?dclid=DC', ref: '', source: 'dfa', medium: 'cpm' },
+    { name: 'fbclid', url: host + '?fbclid=FB', ref: '', source: 'facebook', medium: 'cpc' },
+    { name: 'organic google', url: host, ref: 'https://www.google.com/', source: 'google', medium: 'organic' },
+    { name: 'referral', url: host, ref: 'https://blog.example.com/post', source: 'blog.example.com', medium: 'referral' },
+    { name: 'direct', url: host, ref: '', source: 'direct', medium: '(none)' },
+    { name: 'wewnętrzny referrer', url: host + 'damskie', ref: host, source: 'direct', medium: '(none)' },
+    { name: 'utm ma pierwszeństwo przed gclid', url: host + '?utm_source=x&utm_medium=y&gclid=G', ref: '', source: 'x', medium: 'y' },
   ];
   for (const c of cases) {
     test(c.name, () => {
@@ -116,7 +116,6 @@ test.describe('parser źródła ruchu', () => {
       const data = api.parser.getData(c.url, c.ref);
       assert.equal(data.source, c.source);
       assert.equal(data.medium, c.medium);
-      assert.equal(data.paid, c.paid);
     });
   }
 
@@ -190,7 +189,7 @@ test.describe('warunki pominięcia', () => {
     assert.ok(links[2].startsWith('https://example-shop.onelink.me/AbCd?'));
   });
 
-  test('ponowne uruchomienie (trigger page / mobile_app_banner) jest idempotentne', () => {
+  test('ponowne uruchomienie (trigger mobile_app_banner) jest idempotentne', () => {
     const b = browserWithGa();
     const first = runPage(b, { url: UTM_URL, links: [PLAY] }).links[0];
     const second = runPage(b, { url: UTM_URL, links: [first] }).links[0];
@@ -233,120 +232,43 @@ test.describe('enkodowanie i limity', () => {
 });
 
 /* --------------------------------------------------------------------------
- * Firebase Dynamic Links (wyłączone domyślnie)
+ * Wybór źródła (last non-direct click) — sekwencje odsłon w jednej „przeglądarce”
  * ------------------------------------------------------------------------ */
-test.describe('Dynamic Links', () => {
-  test('af_r jest zakodowany i zawiera komplet parametrów FDL', () => {
-    const { links } = runPage(createBrowser(), { url: UTM_URL, links: [PLAY], config: { useDynamicLinks: 'true' } });
-    const p = params(links[0]);
-    assert.equal(p.pid, 'src', 'parametry FDL nie mogą wyciec do OneLinka');
-    assert.equal(p.apn, undefined);
-    const fdl = params(p.af_r);
-    assert.equal(fdl.utm_source, 'src');
-    assert.equal(fdl.apn, 'pl.example.shop');
-    assert.equal(fdl.isi, '1000000001');
-    assert.equal(fdl.efr, '1');
-    assert.equal(fdl.link, UTM_URL);
-  });
-
-  test('preview włączony: brak efr', () => {
-    const { links } = runPage(createBrowser(), {
-      url: UTM_URL,
-      links: [PLAY],
-      config: { useDynamicLinks: 'true', useDynamicLinksPreview: 'true' },
-    });
-    assert.equal(params(params(links[0]).af_r).efr, undefined);
-  });
-
-  test('domyślnie brak af_r', () => {
-    const { links } = runPage(createBrowser(), { url: UTM_URL, links: [PLAY] });
-    assert.equal(params(links[0]).af_r, undefined);
-  });
-});
-
-/* --------------------------------------------------------------------------
- * Modele atrybucji — sekwencje odsłon w jednej „przeglądarce”
- * ------------------------------------------------------------------------ */
-test.describe('modele atrybucji', () => {
+test.describe('wybór źródła: last non-direct click', () => {
   const HOST = 'https://www.example-shop.pl/';
   const paid = HOST + '?gclid=G1';
   const newSession = (b) => b.jar.store.delete('_smsess');
 
-  function visit(b, model, url, referrer = '') {
-    return runPage(b, { url, referrer, links: [PLAY], config: { attribution: `"${model}"` } });
+  function visit(b, url, referrer = '') {
+    return runPage(b, { url, referrer, links: [PLAY] });
   }
 
-  test('default: wejście direct w nowej sesji nie nadpisuje płatnego', () => {
+  test('wejście direct w nowej sesji nie nadpisuje płatnego', () => {
     const b = createBrowser();
-    visit(b, 'default', paid);
+    visit(b, paid);
     newSession(b);
-    const { links } = visit(b, 'default', HOST);
+    const { links } = visit(b, HOST);
     assert.equal(params(links[0]).pid, 'google');
   });
 
-  test('default: organic nadpisuje płatny', () => {
+  test('organic nadpisuje płatny', () => {
     const b = createBrowser();
-    visit(b, 'default', paid);
+    visit(b, paid);
     newSession(b);
-    const { links } = visit(b, 'default', HOST, 'https://www.google.com/');
+    const { links } = visit(b, HOST, 'https://www.google.com/');
     assert.equal(params(links[0]).c, 'organic|(not set)');
-  });
-
-  test('lastClick: direct nadpisuje płatny', () => {
-    const b = createBrowser();
-    visit(b, 'lastClick', paid);
-    newSession(b);
-    const { links } = visit(b, 'lastClick', HOST);
-    assert.equal(params(links[0]).pid, 'direct');
-  });
-
-  test('lastPaid: organic i referral nie nadpisują płatnego', () => {
-    const b = createBrowser();
-    visit(b, 'lastPaid', paid);
-    newSession(b);
-    visit(b, 'lastPaid', HOST, 'https://www.google.com/');
-    newSession(b);
-    const { links } = visit(b, 'lastPaid', HOST, 'https://blog.example.com/');
-    assert.equal(params(links[0]).af_sub3, 'G1');
-  });
-
-  test('lastPaid: płatny nadpisuje płatny', () => {
-    const b = createBrowser();
-    visit(b, 'lastPaid', paid);
-    newSession(b);
-    const { links } = visit(b, 'lastPaid', HOST + '?utm_source=retargeting_a&utm_medium=display');
-    assert.equal(params(links[0]).pid, 'retargeting_a');
   });
 
   test('nawigacja wewnętrzna w tej samej sesji zachowuje źródło', () => {
     const b = createBrowser();
-    visit(b, 'lastClick', paid);
-    const { links } = visit(b, 'lastClick', HOST + 'damskie', HOST);
+    visit(b, paid);
+    const { links } = visit(b, HOST + 'damskie', HOST);
     assert.equal(params(links[0]).pid, 'google');
   });
 
-  test('SPA: wirtualna odsłona z zewnętrznym referrerem nie nadpisuje wejścia płatnego', () => {
-    // pushState zmienia URL, ale document.referrer zostaje z wejścia (Google)
-    for (const model of ['default', 'lastClick', 'lastPaid']) {
-      const b = createBrowser();
-      visit(b, model, paid, 'https://www.google.com/');
-      const { links } = visit(b, model, HOST + 'damskie', 'https://www.google.com/');
-      assert.equal(params(links[0]).af_sub3, 'G1', model);
-    }
-  });
-
-  test('SPA: wirtualna odsłona po wejściu z UTM zachowuje kampanię', () => {
-    const b = createBrowser();
-    visit(b, 'lastClick', HOST + '?utm_source=newsletter&utm_medium=email', 'https://mail.example.com/');
-    const { links } = visit(b, 'lastClick', HOST + 'damskie', 'https://mail.example.com/');
-    assert.equal(params(links[0]).pid, 'newsletter');
-  });
-
-  test('pierwsza odsłona bez zapisanych danych działa w każdym modelu', () => {
-    for (const model of ['default', 'lastClick', 'lastPaid']) {
-      const { links } = visit(createBrowser(), model, HOST);
-      assert.equal(params(links[0]).pid, 'direct', model);
-    }
+  test('pierwsza odsłona bez zapisanych danych jest zapisana jako direct', () => {
+    const { links } = visit(createBrowser(), HOST);
+    assert.equal(params(links[0]).pid, 'direct');
   });
 });
 
@@ -354,10 +276,13 @@ test.describe('modele atrybucji', () => {
  * Storage
  * ------------------------------------------------------------------------ */
 test.describe('storage', () => {
+  // _smsc w cookie jest zakodowane (encodeURIComponent), więc testy je dekodują
+  const storedCookie = (b) => JSON.parse(decodeURIComponent(b.jar.store.get('_smsc')));
+
   test('cookie _smsc na domenie najwyższego poziomu', () => {
     const b = createBrowser({ hostname: 'www.example-shop.pl' });
     runPage(b, { url: 'https://www.example-shop.pl/?utm_source=a&utm_medium=b' });
-    assert.equal(JSON.parse(b.jar.store.get('_smsc')).source, 'a');
+    assert.equal(storedCookie(b).source, 'a');
     assert.equal(b.jar.lastDomain, 'example-shop.pl');
   });
 
@@ -377,7 +302,33 @@ test.describe('storage', () => {
       config: { storage: '"localStorage"' },
     });
     assert.equal(params(links[0]).pid, 'a');
-    assert.equal(JSON.parse(b.jar.store.get('_smsc')).source, 'a');
+    assert.equal(storedCookie(b).source, 'a');
+  });
+
+  test('zablokowany localStorage: kolejna odsłona czyta źródło z cookie', () => {
+    const b = createBrowser();
+    b.localStorageThrows = true;
+    const config = { storage: '"localStorage"' };
+    runPage(b, { url: 'https://www.example-shop.pl/?utm_source=a&utm_medium=b', config });
+    b.jar.store.delete('_smsess');
+    const { links } = runPage(b, { url: 'https://www.example-shop.pl/', links: [PLAY], config });
+    assert.equal(params(links[0]).pid, 'a');
+  });
+
+  test('średnik w UTM nie ucina zapisanego cookie', () => {
+    const b = createBrowser();
+    runPage(b, { url: 'https://www.example-shop.pl/?utm_source=a&utm_medium=cpc&utm_campaign=x%3By' });
+    b.jar.store.delete('_smsess');
+    const { links } = runPage(b, { url: 'https://www.example-shop.pl/', links: [PLAY] });
+    assert.equal(params(links[0]).c, 'cpc|x;y');
+  });
+
+  test('GA client id doczytany przy kolejnej odsłonie, gdy _ga powstało później', () => {
+    const b = createBrowser();
+    runPage(b, { url: UTM_URL, links: [PLAY] });
+    b.jar.set(GA_COOKIE);
+    const { links } = runPage(b, { url: 'https://www.example-shop.pl/damskie', referrer: 'https://www.example-shop.pl/', links: [PLAY] });
+    assert.equal(params(links[0]).af_sub4, '1234567890.1700000000');
   });
 
   test('uszkodzony JSON w _smsc nie wywraca tagu', () => {
