@@ -6,7 +6,15 @@
  * Baner „Pobierz aplikację” renderuje się asynchronicznie, już po DOM Ready, więc
  * Attribution Link Rewriter nie widzi jego linków przy pierwszym uruchomieniu. Ten tag czeka na
  * pojawienie się banera i wypycha do dataLayer zdarzenie `mobile_app_banner`,
- * które ponownie odpala tag Attribution Link Rewriter.
+ * które ponownie odpala tag Attribution Link Rewriter. Zdarzenie wychodzi, gdy pojawi się
+ * baner albo link dorysowany do banera, który już jest w DOM.
+ *
+ * Przepływ:
+ *   wejście na stronę → GTM (DOM Ready)
+ * ┌ → observer: czeka do 30 s, aż w DOM pojawi się baner   ◀ TU JESTEŚ
+ * │ → dataLayer.push: event mobile_app_banner
+ * └ → GTM odpala Attribution Link Rewriter drugi raz: linki banera → OneLink
+ *   → klik w baner → AppsFlyer
  */
 (function() {
     'use strict';
@@ -14,13 +22,6 @@
     // Klasa kontenera banera w szablonie sklepu
     var BANNER_CLASS = "mobile-app-banner";
     var EVENT_NAME = "mobile_app_banner";
-    // Flaga chroni przed podwójnym obserwatorem przy SPA (trigger `page`)
-    var FLAG = "__smartscriptBannerListener";
-
-    if (window[FLAG]) {
-        return;
-    }
-    window[FLAG] = true;
 
     function notify() {
         window.dataLayer = window.dataLayer || [];
@@ -32,8 +33,13 @@
             return false;
         }
         // FIX: oryginał porównywał className == "mobile-app-banner", co zawodziło przy wielu klasach
-        return (node.classList && node.classList.contains(BANNER_CLASS)) ||
-            !!(node.querySelector && node.querySelector("." + BANNER_CLASS));
+        if ((node.classList && node.classList.contains(BANNER_CLASS)) ||
+            (node.querySelector && node.querySelector("." + BANNER_CLASS))) {
+            return true;
+        }
+        // Link dorysowany do banera, który już stoi w DOM (baner wyrenderował się pusty)
+        var insideBanner = !!(node.closest && node.closest("." + BANNER_CLASS));
+        return insideBanner && (node.nodeName === "A" || !!node.querySelector("a"));
     }
 
     // Baner już jest w DOM — wystarczy jedno zdarzenie
