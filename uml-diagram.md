@@ -22,7 +22,7 @@ flowchart LR
 
     subgraph E1["ETAP 1: strona www zapamiętuje źródło"]
         URL["wejście na stronę<br/>UTM, click id, referrer"]:::site --> PA["parser<br/>rozpoznaje źródło"]:::own
-        PA --> SA["saver<br/>wybiera wg modelu atrybucji"]:::own
+        PA --> SA["saver<br/>wybiera źródło: last non-direct click"]:::own
         SA --> CK["cookie _smsc<br/>30 dni"]:::site
     end
 
@@ -55,10 +55,9 @@ Druga linia przy strzałce: [plik · funkcja albo narzędzie], które wykonują 
 |---|---|---|---|
 | `Initialization - All Pages` | `gtm.init` | na początku odsłony | 🟧 Google tag (GA4): `page_view` i `_ga` |
 | `DOM Ready` | `gtm.dom` | gdy DOM jest gotowy | 🟩 Smart Script i listener banera |
-| Custom Event `page` | `page` | wirtualna odsłona w SPA | 🟩 Smart Script |
 | Custom Event `mobile_app_banner` | `mobile_app_banner` | baner pojawił się na stronie | 🟩 Smart Script drugi raz |
 
-<sub>Trigger to reguła w GTM, event to sygnał w dataLayer. `Initialization`, `DOM Ready` (typ Page View) są wbudowane, a ich eventy wysyła sam GTM. `page` i `mobile_app_banner` to Custom Event przez `dataLayer.push`: pierwszy z kodu strony (SPA), drugi z naszego listenera. Google tag nie jest częścią tego repo, to typowa konfiguracja GA4 na stronie.</sub>
+<sub>Trigger to reguła w GTM, event to sygnał w dataLayer. `Initialization` i `DOM Ready` (typ Page View) są wbudowane, a ich eventy wysyła sam GTM. `mobile_app_banner` to Custom Event odpalany przez `dataLayer.push` z naszego banner listenera. Google tag nie jest częścią tego repo, to typowa konfiguracja GA4 na stronie. Projekt zakłada zwykłą stronę wielostronicową, bez SPA.</sub>
 
 ```mermaid
 sequenceDiagram
@@ -138,29 +137,3 @@ Kolory: 🟧 gotowy tag GA4 (spoza projektu), 🟩 nasze tagi Custom HTML, 🟦 
 | `_smsc` | 🟩 `saver.storeValue` | 11 | 30 dni | `%7B%22source%22%3A%22google%22…` (zakodowany JSON) | zapamiętane źródło ruchu |
 
 Gdy `_ga` nie istnieje w chwili zapisu, tag doczytuje `cid` przy następnym uruchomieniu.
-
-## Elementy
-
-| Element | Co to jest (w dbt) | Co robi na diagramie | Jego kroki |
-|---|---|---|---|
-| 🟦 **GTM** | narzędzie (`dbt run` z harmonogramu) | Odpala tagi na triggerach, pilnuje zgód. | 2, 5, 6, 14 |
-| 🟧 Google tag (GA4) | gotowy tag spoza projektu (pakiet z zewnątrz) | Wysyła `page_view` i tworzy `_ga`. | 2–4 |
-| 🟩 banner listener | własny kod (sensor w Airflow) | Czeka na baner i zgłasza go do GTM. | 6, 13 |
-| 🟩 `parser` | własny kod (model `stg_`) | Zamienia URL i referrer na uporządkowane źródło. | 8–10 |
-| 🟩 `saver` | własny kod (model incremental) | Decyduje, czy nowe źródło nadpisze stare. | 10, 11 |
-| 🟩 `generator` | własny kod (model mart) | Buduje link OneLink z parametrami. | 12, 14 |
-| 🟥 cookie `_smsc` | pamięć (tabela z jednym wierszem) | Trzyma źródło między wizytami. | 10, 11 |
-| 🟦 **AppsFlyer** | drugi system (odbiorca danych) | Przyjmuje klik i przypisuje mu instalację oraz zakup. | 15–21 |
-
-## Do czego służą pliki
-
-| Plik | Do czego służy |
-|---|---|
-| `gtm/smart-script.html` | Tag główny: `parser`, `saver`, `generator` i konfiguracja. |
-| `gtm/mobile-app-banner-listener.html` | Zgłasza baner, który pojawił się po DOM Ready. |
-| `test/harness.js` | Atrapa przeglądarki, w której tag działa w Node. |
-| `test/smart-script.test.js` | Testuje parser, modele atrybucji i budowę linku. |
-| `test/simulation.test.js` | Pilnuje, żeby CSV z symulacji był aktualny. |
-| `simulation/scenarios.js` | Ścieżki użytkownika do symulacji. |
-| `simulation/simulate.js` | Liczy, jakie parametry dostanie AppsFlyer, i zapisuje CSV. |
-| `sql/smartscript_installs_check.sql` | Sprawdza w BigQuery instalacje z przepisanych linków. |
