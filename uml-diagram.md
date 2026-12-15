@@ -126,14 +126,3 @@ sequenceDiagram
 ```
 
 Kolory: 🟧 gotowy tag GA4 (spoza projektu), 🟩 nasze tagi Custom HTML, 🟦 GTM i drugi system, 🟥 przeglądarka.
-
-## Ciasteczka
-
-| Cookie | Kto tworzy | Krok | Jak długo żyje | Przykładowa wartość | Po co (co przechowuje) |
-|---|---|---|---|---|---|
-| `_ga` | 🟧 Google tag (GA4), nasz tag tylko czyta | 3 | ustala GA | `GA1.1.1234567890.1700000000` | identyfikator przeglądarki, z niego `cid` i `af_sub4` |
-| `_smtd` | 🟩 `helper.topDomain` | 7 | kasowane od razu | `1` | test, na jakiej domenie da się ustawić cookie |
-| `_smsess` | 🟩 `parser.isOutsideTraffic` | 8 | do końca sesji przeglądarki | `true` | flaga „źródło tej sesji już odczytane” |
-| `_smsc` | 🟩 `saver.storeValue` | 11 | 30 dni | `%7B%22source%22%3A%22google%22…` (zakodowany JSON) | zapamiętane źródło ruchu |
-
-Gdy `_ga` nie istnieje w chwili zapisu, tag doczytuje `cid` przy następnym uruchomieniu.
