@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/pmackowka/web-to-app-attribution-gtm/actions/workflows/ci.yml/badge.svg)](https://github.com/pmackowka/web-to-app-attribution-gtm/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/github/license/pmackowka/web-to-app-attribution-gtm)](LICENSE)
 
-Smart Script w Google Tag Manager: zapamiętuje źródło ruchu na stronie www i przekazuje je do aplikacji mobilnej przez AppsFlyer OneLink. Dzięki temu instalacja i zakup w aplikacji trafiają do kampanii, która przyprowadziła użytkownika na stronę.
+Attribution Link Rewriter w Google Tag Manager: zapamiętuje źródło ruchu na stronie www i przekazuje je do aplikacji mobilnej przez AppsFlyer OneLink. Dzięki temu instalacja i zakup w aplikacji trafiają do kampanii, która przyprowadziła użytkownika na stronę.
 
 **Problem:** część użytkowników trafia na stronę z reklamy (Google Ads, retargeting, newsletter), a potem klika baner „Pobierz aplikację”, instaluje ją i kupuje już w aplikacji. AppsFlyer widzi taką instalację jako ruch „z www” albo organic. Informacja, że użytkownika przyprowadziła kampania, ginie na granicy web → app.
 
@@ -45,22 +45,22 @@ Do debugowania obiekty są dostępne w konsoli jako `window.__smartscript`.
 ## Struktura repozytorium
 
 ```
-gtm/smart-script.html                  tag główny (Custom HTML)
-gtm/mobile-app-banner-listener.html    tag nasłuchujący na baner
-sql/smartscript_installs_check.sql     weryfikacja instalacji w BigQuery
-test/harness.js                        atrapa przeglądarki do uruchamiania tagu w Node
-test/smart-script.test.js              testy jednostkowe (45)
-test/simulation.test.js                kontrola aktualności CSV z symulacji
-simulation/scenarios.js                hipotetyczne ścieżki użytkownika
-simulation/simulate.js                 symulator: ścieżka → parametry w AppsFlyer
-simulation/simulation.csv              wynik symulacji (podgląd jako tabela na GitHubie)
+gtm/attribution-link-rewriter.html      tag główny (Custom HTML)
+gtm/mobile-app-banner-observer.html     tag obserwujący baner
+sql/smartscript_installs_check.sql      weryfikacja instalacji w BigQuery
+test/harness.js                         atrapa przeglądarki do uruchamiania tagu w Node
+test/attribution-link-rewriter.test.js  testy jednostkowe (45)
+test/simulation.test.js                 kontrola aktualności CSV z symulacji
+simulation/scenarios.js                 hipotetyczne ścieżki użytkownika
+simulation/simulate.js                  symulator: ścieżka → parametry w AppsFlyer
+simulation/simulation.csv               wynik symulacji (podgląd jako tabela na GitHubie)
 ```
 
 ## Wdrożenie w GTM
 
-1. **Tag `Smart Script`** — Custom HTML, treść z `gtm/smart-script.html`.
+1. **Tag `Attribution Link Rewriter`** — Custom HTML, treść z `gtm/attribution-link-rewriter.html`.
    Triggery: `DOM Ready` (All Pages), Custom Event `page` (wirtualne odsłony SPA), Custom Event `mobile_app_banner`.
-2. **Tag `Mobile App Banner Listener`** — Custom HTML, treść z `gtm/mobile-app-banner-listener.html`.
+2. **Tag `Mobile App Banner Observer`** — Custom HTML, treść z `gtm/mobile-app-banner-observer.html`.
    Trigger: `DOM Ready`. Tag ma wewnętrzną flagę, więc drugi obserwator się nie uruchomi.
 3. **Zgody.** Oba tagi: *Consent Settings → Require additional consent* → `ad_storage` i `analytics_storage`. Skrypt ustawia cookie i czyta `_ga`, więc bez zgody nie może się odpalić.
 4. **Konfiguracja.** Uzupełnij `APPS`, `BRAND_HOSTS` i wzorce w `getGroupedPID` — w repo są wartości przykładowe.
@@ -69,7 +69,7 @@ simulation/simulation.csv              wynik symulacji (podgląd jako tabela na 
 
 ## Konfiguracja
 
-Wszystko w sekcji `KONFIGURACJA` na górze `gtm/smart-script.html`.
+Wszystko w sekcji `KONFIGURACJA` na górze `gtm/attribution-link-rewriter.html`.
 
 | Zmienna | Domyślnie | Znaczenie |
 |---|---|---|

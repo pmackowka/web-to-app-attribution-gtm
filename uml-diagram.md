@@ -18,7 +18,7 @@ flowchart LR
     M1(["$ npm test<br/>sprawdza tag bez przeglądarki"]):::tool
     M2(["$ npm run simulate<br/>liczy ścieżki do CSV"]):::tool
 
-    TAG["smart-script.html<br/>tag sprawdzany w Node"]:::own
+    TAG["attribution-link-rewriter.html<br/>tag sprawdzany w Node"]:::own
 
     subgraph E1["ETAP 1: strona www zapamiętuje źródło"]
         URL["wejście na stronę<br/>UTM, click id, referrer"]:::site --> PA["parser<br/>rozpoznaje źródło"]:::own
@@ -54,10 +54,10 @@ Druga linia przy strzałce: [plik · funkcja albo narzędzie], które wykonują 
 | Trigger w GTM | Event w dataLayer | Kiedy odpala | Co uruchamia |
 |---|---|---|---|
 | `Initialization - All Pages` | `gtm.init` | na początku odsłony | 🟧 Google tag (GA4): `page_view` i `_ga` |
-| `DOM Ready` | `gtm.dom` | gdy DOM jest gotowy | 🟩 Smart Script i listener banera |
-| Custom Event `mobile_app_banner` | `mobile_app_banner` | baner pojawił się na stronie | 🟩 Smart Script drugi raz |
+| `DOM Ready` | `gtm.dom` | gdy DOM jest gotowy | 🟩 Attribution Link Rewriter i observer banera |
+| Custom Event `mobile_app_banner` | `mobile_app_banner` | baner pojawił się na stronie | 🟩 Attribution Link Rewriter drugi raz |
 
-<sub>Trigger to reguła w GTM, event to sygnał w dataLayer. `Initialization` i `DOM Ready` (typ Page View) są wbudowane, a ich eventy wysyła sam GTM. `mobile_app_banner` to Custom Event odpalany przez `dataLayer.push` z naszego banner listenera. Google tag nie jest częścią tego repo, to typowa konfiguracja GA4 na stronie. Projekt zakłada zwykłą stronę wielostronicową, bez SPA.</sub>
+<sub>Trigger to reguła w GTM, event to sygnał w dataLayer. `Initialization` i `DOM Ready` (typ Page View) są wbudowane, a ich eventy wysyła sam GTM. `mobile_app_banner` to Custom Event odpalany przez `dataLayer.push` z naszego banner observera. Google tag nie jest częścią tego repo, to typowa konfiguracja GA4 na stronie. Projekt zakłada zwykłą stronę wielostronicową, bez SPA.</sub>
 
 ```mermaid
 sequenceDiagram
@@ -73,8 +73,8 @@ sequenceDiagram
         participant GA as Google tag<br/>GA4
     end
     box rgba(76,175,80,0.25) nasze tagi Custom HTML
-        participant L as banner<br/>listener
-        participant S as Smart Script<br/>parser, saver, generator
+        participant L as banner<br/>observer
+        participant S as Attribution Link Rewriter<br/>parser, saver, generator
     end
     box rgba(244,67,54,0.25) przeglądarka
         participant C as cookies<br/>_ga, _smtd, _smsess, _smsc
@@ -93,8 +93,8 @@ sequenceDiagram
     end
     Note over G,S: nasze tagi tylko przy zgodzie ad_storage i analytics_storage
     rect rgba(76,175,80,0.25)
-        G->>S: 🟩 event gtm.dom<br/>[trigger DOM Ready · smart-script.html]
-        G->>L: 🟩 event gtm.dom<br/>[trigger DOM Ready · mobile-app-banner-listener.html]
+        G->>S: 🟩 event gtm.dom<br/>[trigger DOM Ready · attribution-link-rewriter.html]
+        G->>L: 🟩 event gtm.dom<br/>[trigger DOM Ready · mobile-app-banner-observer.html]
     end
     S->>C: utwórz i od razu skasuj _smtd (test domeny dla cookie)<br/>[helper.topDomain]
     Note over S,C: dalej tylko na telefonie, desktop kończy na _smtd

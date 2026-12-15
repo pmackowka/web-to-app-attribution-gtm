@@ -1,5 +1,5 @@
 /**
- * Symulacja: przepuszcza ścieżki z scenarios.js przez tag Smart Script (harness z testów)
+ * Symulacja: przepuszcza ścieżki z scenarios.js przez tag Attribution Link Rewriter (harness z testów)
  * i zapisuje, jakie parametry OneLink trafiłyby do AppsFlyer, do simulation/simulation.csv.
  * Uruchomienie: `npm run simulate`.
  *

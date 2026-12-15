@@ -1,5 +1,5 @@
 /**
- * Testy jednostkowe tagu Smart Script. Uruchomienie: `npm test` (node --test, bez zależności).
+ * Testy jednostkowe tagu Attribution Link Rewriter. Uruchomienie: `npm test` (node --test, bez zależności).
  * Oczekiwane wartości v1/v2/v3 odtwarzają scenariusze z arkusza testów oryginalnego wdrożenia.
  */
 const test = require('node:test');

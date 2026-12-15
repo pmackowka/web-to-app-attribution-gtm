@@ -17,8 +17,8 @@ npm run simulate  # regeneruje simulation/simulation.csv (ścieżki → parametr
 
 ## Struktura i zasady
 
-- `gtm/smart-script.html` — jedyne źródło logiki. **ES5** (bez `let`/`const`/strzałek/template stringów), bo trafia 1:1 do tagu Custom HTML w GTM. Cztery obiekty: `helper`, `parser`, `saver`, `generator`; konfiguracja w sekcji `KONFIGURACJA` na górze pliku.
-- `gtm/mobile-app-banner-listener.html` — wypycha `mobile_app_banner` do dataLayer, gdy baner pojawi się po DOM Ready.
+- `gtm/attribution-link-rewriter.html` — jedyne źródło logiki. **ES5** (bez `let`/`const`/strzałek/template stringów), bo trafia 1:1 do tagu Custom HTML w GTM. Cztery obiekty: `helper`, `parser`, `saver`, `generator`; konfiguracja w sekcji `KONFIGURACJA` na górze pliku.
+- `gtm/mobile-app-banner-observer.html` — wypycha `mobile_app_banner` do dataLayer, gdy baner pojawi się po DOM Ready.
 - `test/harness.js` — uruchamia tag w `vm` na atrapie przeglądarki (cookie jar z domenami i public suffix, localStorage, `<a>` jako parser URL). Testy nadpisują zmienne konfiguracyjne regexem `var X = …;` — **zmiana nazwy zmiennej w KONFIGURACJI = zmiana w testach**.
 - `sql/` — BigQuery na eksporcie AppsFlyer; placeholdery `your-project`, `appsflyer_brand_a/b`. **Zapytanie nie było uruchomione na danych.**
 - Nazwy w przykładach: marki `brand_a` / `brand_b`, domeny `example-shop.pl` / `example-outlet.pl`, źródła `retargeting_a`, `display_a`, `webpush_a`, `partner_a…c`.

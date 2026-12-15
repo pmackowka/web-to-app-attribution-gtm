@@ -1,5 +1,5 @@
 /**
- * Harness: uruchamia tag GTM (gtm/smart-script.html) w Node bez przeglądarki.
+ * Harness: uruchamia tag GTM (gtm/attribution-link-rewriter.html) w Node bez przeglądarki.
  * Atrapy: document.cookie (z obsługą domeny i wygasania), <a> jako parser URL,
  * querySelectorAll dla selektorów a[href*="..."], localStorage, window.orientation.
  */
@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const TAG_PATH = path.join(__dirname, '..', 'gtm', 'smart-script.html');
+const TAG_PATH = path.join(__dirname, '..', 'gtm', 'attribution-link-rewriter.html');
 
 // Minimalna lista public suffix — przeglądarka nie pozwoli ustawić cookie na samej końcówce
 const PUBLIC_SUFFIXES = new Set(['si', 'pl', 'com.pl', 'com', 'cz', 'sk', 'de']);
@@ -178,7 +178,7 @@ function runPage(browser, { url, referrer = '', links = [], config = {} } = {}) 
   };
 
   const source = applyConfig(loadSource(), config);
-  vm.runInNewContext(source, context, { filename: 'smart-script.html' });
+  vm.runInNewContext(source, context, { filename: 'attribution-link-rewriter.html' });
 
   return {
     links: anchors.map((a) => a.href),

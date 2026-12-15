@@ -1,12 +1,12 @@
 <script>
 /**
- * Mobile App Banner Listener — atrybucja web → app
+ * Mobile App Banner Observer — atrybucja web → app
  *
  * Tag GTM (Custom HTML), trigger: DOM Ready, uruchamiany raz na stronę.
  * Baner „Pobierz aplikację” renderuje się asynchronicznie, już po DOM Ready, więc
- * Smart Script nie widzi jego linków przy pierwszym uruchomieniu. Ten tag czeka na
+ * Attribution Link Rewriter nie widzi jego linków przy pierwszym uruchomieniu. Ten tag czeka na
  * pojawienie się banera i wypycha do dataLayer zdarzenie `mobile_app_banner`,
- * które ponownie odpala tag Smart Script.
+ * które ponownie odpala tag Attribution Link Rewriter.
  */
 (function() {
     'use strict';

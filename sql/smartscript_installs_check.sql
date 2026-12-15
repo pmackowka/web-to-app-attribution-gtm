@@ -1,4 +1,4 @@
--- Weryfikacja działania Smart Script na danych AppsFlyer (Data Locker / Push API → BigQuery).
+-- Weryfikacja działania Attribution Link Rewriter na danych AppsFlyer (Data Locker / Push API → BigQuery).
 -- Instalacje z linków przepisanych przez skrypt mają af_channel = 'af_web_smartscript'.
 -- Placeholdery: `your-project`, `appsflyer_brand_a`, `appsflyer_brand_b` — podmień na własne.
 -- Zapytanie nie było uruchomione na danych — przy pierwszym użyciu zrób dry-run.
