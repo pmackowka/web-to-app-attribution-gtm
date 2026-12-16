@@ -1,6 +1,6 @@
 # Struktura w Google Tag Managerze: tagi i triggery
 
-Co trzeba utworzyć w kontenerze GTM, kiedy to się odpala i co robi. Przepływ źródła ruchu od strony do aplikacji: [uml-diagram.md](uml-diagram.md). Instalacja krok po kroku: [README](README.md).
+Co trzeba utworzyć w kontenerze GTM, kiedy to się odpala i co robi. Przepływ źródła ruchu od strony do aplikacji: [uml-diagram.md](uml-diagram.md). Opis projektu: [README](README.md).
 
 Projekt zakłada zwykłą stronę wielostronicową (bez SPA), więc nie ma triggera dla wirtualnych odsłon.
 
@@ -56,7 +56,7 @@ Czytaj od lewej do prawej: to przebieg idealny, w którym wszystko się udaje. K
 | Trigger w GTM | Typ | Event | Kiedy odpala |
 |---|---|---|---|
 | `Initialization - All Pages` | wbudowany | `gtm.init` | na samym początku ładowania strony, przed wszystkimi innymi tagami |
-| `DOM Ready` | Page View | `gtm.dom` | gdy przeglądarka zbuduje DOM strony, ale baner „Pobierz aplikację” może jeszcze nie istnieć |
+| `DOM Ready` | DOM Ready | `gtm.dom` | gdy przeglądarka zbuduje DOM strony, ale baner „Pobierz aplikację” może jeszcze nie istnieć |
 | `mobile_app_banner` | Custom Event | `mobile_app_banner` | gdy observer wykryje baner i sam wyśle ten event do dataLayer |
 
 Pierwsze dwa wysyła sam GTM. Trzeci powstaje tylko dzięki `dataLayer.push` z naszego observera, więc bez tagu Observer nigdy nie odpali.
