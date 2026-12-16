@@ -1,4 +1,12 @@
 /**
+ * Przepływ:
+ *   simulation/scenarios.js (ścieżki odsłon)
+ * ┌   → simulate(): odsłony jednej ścieżki w atrapie przeglądarki ◀ TU JESTEŚ: wejście do simulate.js
+ * │     → tag Attribution Link Rewriter podmienia link banera na OneLink
+ * │     → parametry OneLinka z ostatniej odsłony → wiersz
+ * └   → buildCsv(): każda ścieżka × wersja v1–v3
+ *       → simulation/simulation.csv (`npm run simulate`), pilnowany przez test/simulation.test.js
+ *
  * Symulacja: przepuszcza ścieżki z scenarios.js przez tag Attribution Link Rewriter (harness z testów)
  * i zapisuje, jakie parametry OneLink trafiłyby do AppsFlyer, do simulation/simulation.csv.
  * Uruchomienie: `npm run simulate`.
@@ -13,7 +21,6 @@ const scenarios = require('./scenarios');
 const OUTPUT = path.join(__dirname, 'simulation.csv');
 const BANNER_LINK = 'https://play.google.com/store/apps/details?id=pl.example.shop';
 const GA_COOKIE = '_ga=GA1.2.1234567890.1700000000';
-const MODELS = ['default', 'lastClick', 'lastPaid'];
 const VERSIONS = ['v1', 'v2', 'v3'];
 const CAMPAIGN_PARAMS = /[?&](utm_[a-z]+|gclid|dclid|fbclid)=/;
 
@@ -21,7 +28,6 @@ const COLUMNS = [
   'scenario_id',
   'scenario',
   'journey',
-  'attribution_model',
   'mapping_version',
   'link_rewritten',
   'campaign_params_on_click_page',
@@ -41,10 +47,10 @@ const COLUMNS = [
 /**
  * Jedna ścieżka w jednej konfiguracji → wiersz CSV (obiekt).
  */
-function simulate(scenario, model, version) {
+function simulate(scenario, version) {
   const browser = createBrowser();
   browser.jar.set(GA_COOKIE);
-  const config = { attribution: `"${model}"`, version: `"${version}"` };
+  const config = { version: `"${version}"` };
 
   let result;
   for (const step of scenario.steps) {
@@ -62,7 +68,6 @@ function simulate(scenario, model, version) {
     scenario_id: scenario.id,
     scenario: scenario.name,
     journey: scenario.steps.map((s) => s.label).join(' → '),
-    attribution_model: model,
     mapping_version: version,
     link_rewritten: rewritten ? 'yes' : 'no',
     campaign_params_on_click_page: CAMPAIGN_PARAMS.test(clickPage) ? 'yes' : 'no',
@@ -86,16 +91,14 @@ function csvCell(value) {
 }
 
 /**
- * Pełna treść CSV: każda ścieżka × model atrybucji × wersja mapowania.
+ * Pełna treść CSV: każda ścieżka × wersja mapowania.
  */
 function buildCsv() {
   const rows = [COLUMNS.join(',')];
   for (const scenario of scenarios) {
-    for (const model of MODELS) {
-      for (const version of VERSIONS) {
-        const row = simulate(scenario, model, version);
-        rows.push(COLUMNS.map((c) => csvCell(row[c])).join(','));
-      }
+    for (const version of VERSIONS) {
+      const row = simulate(scenario, version);
+      rows.push(COLUMNS.map((c) => csvCell(row[c])).join(','));
     }
   }
   return rows.join('\n') + '\n';
