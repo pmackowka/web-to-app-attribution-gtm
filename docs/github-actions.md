@@ -32,31 +32,7 @@ event (push)
 - **Joby działają równolegle**, chyba że ustawisz kolejność przez `needs:`. Domyślny `timeout-minutes` jednego joba to 360 minut, a macierz (`strategy.matrix`) może wygenerować do 256 jobów na przebieg ([docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
 - **Dostęp do repozytorium** daje tymczasowy token `GITHUB_TOKEN`. Sekcja `permissions:` w workflow zawęża jego uprawnienia, u nas do `contents: read`.
 
-## 3. Wybór maszyny (`runs-on:`)
-
-Maszynę wybierasz jedną linijką w jobie, np. `runs-on: ubuntu-24.04`. Standardowe maszyny GitHuba ([docs: repozytoria publiczne](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job), [docs: prywatne](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)). Parametry zależą od typu repozytorium, a dysk to zawsze 14 GB:
-
-| System | CPU / RAM, repo publiczne | CPU / RAM, repo prywatne | Etykiety |
-|---|---|---|---|
-| Linux x64 (lekki) | 1 / 5 GB, limit 15 min na job | 1 / 5 GB, limit 15 min na job | `ubuntu-slim` |
-| Linux x64 | 4 / 16 GB | 2 / 8 GB | `ubuntu-latest`, `ubuntu-24.04`, `ubuntu-22.04`, `ubuntu-26.04` |
-| Linux arm64 | 4 / 16 GB | 2 / 8 GB | `ubuntu-24.04-arm`, `ubuntu-22.04-arm`, `ubuntu-26.04-arm` |
-| Windows x64 | 4 / 16 GB | 2 / 8 GB | `windows-latest`, `windows-2025`, `windows-2022` |
-| macOS arm64 (M1) | 3 / 7 GB | 3 / 7 GB | `macos-latest`, `macos-15`, `macos-26` |
-| macOS Intel | 4 / 14 GB | 4 / 14 GB | `macos-15-intel`, `macos-26-intel` |
-
-Poza standardowymi są jeszcze dwie opcje:
-
-- **Larger runners:** płatne maszyny o większej konfiguracji ([docs](https://docs.github.com/en/actions/how-tos/manage-runners/larger-runners)).
-- **Self-hosted:** własna maszyna z zainstalowanym programem runnera, wybierana etykietami, np. `runs-on: [self-hosted, linux, x64, gpu]`. Przydaje się, gdy potrzebny jest dostęp do sieci wewnętrznej, GPU albo nietypowy system.
-
-Rzeczy do zapamiętania:
-
-- **Koszt zależy od typu repozytorium, nie od systemu:** standardowe maszyny Ubuntu, Windows i macOS są darmowe i bez limitu w repozytoriach publicznych, a w prywatnych zużywają minuty z planu, potem są rozliczane za minutę ([docs](https://docs.github.com/en/actions/concepts/billing-and-usage)). Dokumentacja wspomina o mnożnikach minut dla systemów, ich wartości nie sprawdzałem. Larger runners są płatne zawsze, self-hosted nie ma opłat GitHuba. Ten projekt jest publiczny.
-- **Przypinaj system:** `ubuntu-latest` wskazuje na różną wersję zależnie od źródła (dokumentacja GitHuba mówi o 24.04, README repozytorium `runner-images` o 26.04). Dlatego w `ci.yml` jest `ubuntu-24.04`, a nie `latest`: wynik testów nie zmienia się sam w dniu, gdy GitHub zmieni alias.
-- **Lekka maszyna:** `ubuntu-slim` ma 1 CPU i limit 15 minut na job, więc wystarcza na proste testy, a nie na budowanie obrazów.
-
-## 4. Czym jest akcja i skąd ją brać
+## 3. Czym jest akcja i skąd ją brać
 
 Akcja to repozytorium z plikiem `action.yml` w korzeniu, który opisuje wejścia (`with:`), wyjścia i sposób uruchomienia. Są trzy rodzaje ([docs](https://docs.github.com/en/actions/concepts/workflows-and-actions/custom-actions)):
 
@@ -70,7 +46,7 @@ Zapis `uses: właściciel/repozytorium@wersja`:
 - **Wersja po `@`** to tag wersji (`@v7`), gałąź (`@main`) albo pełny SHA commita. Tag można przesunąć, SHA nie. Dla akcji spoza GitHuba, które dostają Twój kod i sekrety, przypinaj SHA albo przynajmniej tag i czytaj kod akcji.
 - **Własna akcja** w tym samym repozytorium: `uses: ./.github/actions/nazwa`.
 
-## 5. Top 15 akcji do analityki i inżynierii danych
+## 4. Top 15 akcji do analityki i inżynierii danych
 
 Dobór pod Twój stack: Python, GCP (BigQuery, Cloud Run dla server-side GTM), dbt i Airflow, tracking w JS. Dla dbt, Airflow i BigQuery nie ma oficjalnych akcji. Instalujesz je przez `pip`/`uv` i uruchamiasz w kroku `run:` (np. `dbt build`).
 
@@ -98,9 +74,9 @@ Uwagi do tabeli:
 - `deploy-cloudrun` nie jest oficjalnie wspieranym produktem Google (informacja z README akcji).
 - `docker/build-push-action` zwykle idzie w parze z `docker/login-action` i `docker/setup-buildx-action`.
 - `pre-commit/action` pominąłem: jej README mówi, że działa w trybie „maintenance-only”. Zamiast niej Ruff (nr 4) albo `pre-commit.ci`.
-- Akcje 1, 2, 5–8 i 14 są od GitHuba. Pozostałe pochodzą od innych firm (Astral, Google, Docker, HashiCorp, `dorny`), więc stosuj zasadę z punktu 4 o przypinaniu wersji.
+- Akcje 1, 2, 5–8 i 14 są od GitHuba. Pozostałe pochodzą od innych firm (Astral, Google, Docker, HashiCorp, `dorny`), więc stosuj zasadę z punktu 3 o przypinaniu wersji.
 
-## 6. Minimalny wzór dla projektu danych
+## 5. Minimalny wzór dla projektu danych
 
 ```yaml
 name: CI
@@ -120,3 +96,8 @@ jobs:
 ```
 
 To szkielet, nie część repozytorium: ten projekt używa `setup-node` i `npm test`.
+
+## 6. Maszyny i koszt w skrócie
+
+- **Wybór systemu:** w jobie ustawiasz `runs-on:` na jeden z trzech systemów GitHuba: Ubuntu, Windows albo macOS (np. `ubuntu-24.04`). W analityce i inżynierii danych wystarcza Ubuntu.
+- **Koszt zależy od typu repozytorium:** w repozytorium publicznym standardowe maszyny wszystkich trzech systemów są darmowe, a w prywatnym zużywają minuty z planu i potem są płatne ([docs](https://docs.github.com/en/actions/concepts/billing-and-usage)). Ten projekt jest publiczny.
