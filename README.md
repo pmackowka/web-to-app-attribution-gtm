@@ -34,6 +34,7 @@ npm run simulate
 git diff simulation/simulation.csv
 
 # 4. Sprawdź tag i aktualność CSV (to samo uruchamia CI)
+#    kod wyjścia 0 = wszystkie testy przeszły, CI zielone; inny niż 0 = któryś test padł, CI czerwone
 npm test
 ```
 
