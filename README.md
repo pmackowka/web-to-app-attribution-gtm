@@ -19,9 +19,38 @@ Dwa tagi Google Tag Managera (Custom HTML), które zapamiętują źródło ruchu
 
 Diagramy: [`gtm-diagram.md`](gtm-diagram.md) (tagi i triggery), [`uml-diagram.md`](uml-diagram.md) (cały przepływ do instalacji).
 
-## Ten projekt a oficjalny Smart Script AppsFlyer
+## Weryfikacja
 
-[OneLink Smart Script V2](https://dev.appsflyer.com/hc/docs/dl_smart_script_v2) pamięta krótko: od wersji 2.5.0 trzyma parametry wejścia w `localStorage` przez 2 godziny (sprawdzone w kodzie buildu 2.10.4). Ten projekt pamięta 30 dni, więc ścieżka „reklama → powrót direct po 3 dniach → baner” nadal trafia do reklamy. Daje też GA client id w `af_sub4` do zszycia web i app w BigQuery. Oficjalny skrypt ma za to m.in. QR kod dla desktopu. Dla nowego wdrożenia rozsądnie połączyć oba: oficjalny do budowy linku, a z tego repo `parser` + `saver` jako pamięć źródła.
+Kolejność pracy po zmianie w `simulation/scenarios.js` albo `simulation/simulate.js`:
+
+```bash
+# 1. Zmień simulation/scenarios.js (ścieżki użytkownika) albo simulation/simulate.js (budowa tabeli)
+
+# 2. Przepuść ścieżki przez tag i wygeneruj na nowo simulation/simulation.csv
+npm run simulate
+
+# 3. Sprawdź, czy w wyniku zmieniło się tylko to, czego się spodziewasz
+#    (test nie wyłapie błędu w simulate.js, bo porównuje CSV z wynikiem tego samego skryptu)
+git diff simulation/simulation.csv
+
+# 4. Sprawdź tag i aktualność CSV (to samo uruchamia CI)
+npm test
+
+# 5. Zacommituj kod razem z CSV (bez CSV CI będzie czerwone)
+git add simulation/
+git commit -m "feat: opis zmiany"
+
+# 6. Wypchnij (CI nie generuje CSV, tylko go sprawdza)
+git push
+```
+
+Wynik symulacji ([`simulation/simulation.csv`](simulation/simulation.csv)): ścieżka użytkownika, adres lądowania i to, co trafia do AppsFlyera.
+
+![Wynik symulacji: ścieżki użytkownika, adres lądowania, media source i campaign w wersjach v1 i v2](docs/img/simulation-results.png)
+
+- **Debug w przeglądarce:** `window.__smartscript.saver.getTrafficData(location.href, document.referrer, "cookie", true)`.
+- **BigQuery:** `sql/smartscript_installs_check.sql` liczy instalacje z `af_channel = 'af_web_smartscript'`; zapytanie nie było uruchomione na danych, zrób dry-run.
+- Symulacja pokazuje tylko link wychodzący ze strony, nie to, czy AppsFlyer przypisze instalację.
 
 ## Ciasteczka
 
@@ -33,30 +62,6 @@ Diagramy: [`gtm-diagram.md`](gtm-diagram.md) (tagi i triggery), [`uml-diagram.md
 | `_smsc` | Attribution Link Rewriter | 30 dni | `%7B%22source%22%3A%22google%22…` (zakodowany JSON) | zapamiętane źródło ruchu |
 
 Gdy `_ga` nie istnieje w chwili zapisu, tag doczytuje `cid` przy następnym uruchomieniu.
-
-## Konfiguracja i parametry
-
-Zmienne w sekcji `KONFIGURACJA` na górze Rewritera: `testing`, `storage` (`"cookie"` albo `"localStorage"`), `cookieDays` (domyślnie 30), `version`, `isRetargeting` (`true` = ruch raportowany jako retargeting), `APPS`, `BRAND_HOSTS`.
-
-Wybór źródła: last non-direct click jak w GA4, czyli direct nie nadpisuje zapisanego źródła. Nowe źródło jest odczytywane przy wejściu z zewnątrz: ruch płatny i z UTM zawsze, inny raz na sesję.
-
-| Parametr OneLink | v1 (domyślnie) | v2 |
-|---|---|---|
-| `pid` | `{source}` | grupa media source |
-| `c` | `{medium}\|{campaign}` | grupa media source |
-
-Stałe we wszystkich wersjach: `af_ad` = `utm_content`, `af_keywords` = `utm_term`, `af_channel` = `af_web_smartscript`, `af_sub1` = źródło, `af_sub2` = `{medium}\|{campaign}`, `af_sub3` = click id (`gclid` > `dclid` > `fbclid`) albo `{ad}\|{keyword}`, `af_sub4` = GA client id. Bez UTM źródło wynika z click id lub referrera jak w Universal Analytics, np. `gclid` → `google / cpc`, referrer z Google → `google / organic`, brak referrera → `direct / (none)`.
-
-## Weryfikacja
-
-```bash
-npm test           # tag uruchamiany w Node na atrapie przeglądarki, bez zależności
-npm run simulate   # ścieżki użytkownika → parametry w AppsFlyer, wynik w simulation/simulation.csv
-```
-
-- **Debug w przeglądarce:** `window.__smartscript.saver.getTrafficData(location.href, document.referrer, "cookie", true)`.
-- **BigQuery:** `sql/smartscript_installs_check.sql` liczy instalacje z `af_channel = 'af_web_smartscript'`; zapytanie nie było uruchomione na danych, zrób dry-run.
-- Symulacja pokazuje tylko link wychodzący ze strony, nie to, czy AppsFlyer przypisze instalację.
 
 ## Ograniczenia
 
