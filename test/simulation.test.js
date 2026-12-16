@@ -1,4 +1,11 @@
 /**
+ * Przepływ:
+ *   `npm test` (lokalnie albo w CI)
+ * ┌   → simulation.test.js: buildCsv() liczy CSV w pamięci ◀ TU JESTEŚ: wejście do simulation.test.js
+ * │     → odczyt simulation/simulation.csv z repo
+ * └     → porównanie znak w znak
+ *       → identyczne = zielono, różne = czerwono („odpal npm run simulate”)
+ *
  * Pilnuje, żeby simulation/simulation.csv odpowiadał aktualnemu kodowi tagu.
  * Po zmianie tagu albo scenariuszy: `npm run simulate` i commit CSV.
  */
