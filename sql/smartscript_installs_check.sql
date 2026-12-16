@@ -1,3 +1,10 @@
+-- Przepływ:
+--   klik w OneLink → instalacja → AppsFlyer → eksport do BigQuery
+-- ┌   → smartscript_installs_check.sql: instalacje z dwóch marek ◀ TU JESTEŚ: wejście do tego pliku
+-- │     → tylko af_channel = 'af_web_smartscript'
+-- └     → liczba instalacji per dzień i kampania + odsetek z GA client id
+--       → ręczne sprawdzenie, czy tag działa na produkcji
+--
 -- Weryfikacja działania Attribution Link Rewriter na danych AppsFlyer (Data Locker / Push API → BigQuery).
 -- Instalacje z linków przepisanych przez skrypt mają af_channel = 'af_web_smartscript'.
 -- Placeholdery: `your-project`, `appsflyer_brand_a`, `appsflyer_brand_b` — podmień na własne.
@@ -35,12 +42,10 @@ SELECT
   campaign,
   af_sub1,
   af_sub2,
-  af_sub3,
-  af_sub4,
   COUNT(*) AS installs,
   -- odsetek instalacji z GA client id: miara, ile da się zszyć z sesją webową w GA
   SAFE_DIVIDE(COUNTIF(af_sub4 IS NOT NULL), COUNT(*)) AS share_with_ga_cid
 FROM installs
-WHERE af_channel IN ('af_web_smartscript', 'af_web_banner')
+WHERE af_channel = 'af_web_smartscript'
 GROUP BY ALL
 ORDER BY install_date DESC, installs DESC;
