@@ -1,6 +1,6 @@
 /**
  * Testy jednostkowe tagu Attribution Link Rewriter. Uruchomienie: `npm test` (node --test, bez zależności).
- * Oczekiwane wartości v1/v2/v3 odtwarzają scenariusze z arkusza testów oryginalnego wdrożenia.
+ * Oczekiwane wartości v1/v2 odtwarzają scenariusze z arkusza testów oryginalnego wdrożenia.
  */
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -19,7 +19,7 @@ function browserWithGa(opts) {
 }
 
 /* --------------------------------------------------------------------------
- * Mapowanie parametrów v1 / v2 / v3 (zgodność z arkuszem testów)
+ * Mapowanie parametrów v1 / v2 (zgodność z arkuszem testów)
  * ------------------------------------------------------------------------ */
 test.describe('mapowanie parametrów OneLink', () => {
   const common = {
@@ -32,28 +32,23 @@ test.describe('mapowanie parametrów OneLink', () => {
     af_sub4: '1234567890.1700000000',
   };
 
-  test('v1: stałe pid i c', () => {
+  test('v1: pid = source, c = medium|campaign', () => {
     const { links } = runPage(browserWithGa(), { url: UTM_URL, links: [PLAY], config: { version: '"v1"' } });
     assert.ok(links[0].startsWith('https://example-shop.onelink.me/AbCd?'));
-    assert.deepEqual(params(links[0]), { pid: 'af_smartscript', c: 'af_smartscript_campaign', ...common });
-  });
-
-  test('v2: pid = source, c = medium|campaign', () => {
-    const { links } = runPage(browserWithGa(), { url: UTM_URL, links: [PLAY], config: { version: '"v2"' } });
     assert.deepEqual(params(links[0]), { pid: 'src', c: 'medium|test', ...common });
   });
 
-  test('v2: pid zostaje na pierwszej pozycji (podmiana w miejscu)', () => {
+  test('v1: pid zostaje na pierwszej pozycji (podmiana w miejscu)', () => {
     const { links } = runPage(browserWithGa(), { url: UTM_URL, links: [PLAY] });
     assert.match(links[0], /\/AbCd\?pid=src&c=medium%7Ctest&/);
   });
 
-  test('v3: grupowanie media source', () => {
-    const { links } = runPage(browserWithGa(), { url: UTM_URL, links: [PLAY], config: { version: '"v3"' } });
+  test('v2: grupowanie media source', () => {
+    const { links } = runPage(browserWithGa(), { url: UTM_URL, links: [PLAY], config: { version: '"v2"' } });
     assert.deepEqual(params(links[0]), { pid: 'Pozostałe', c: 'Pozostałe', ...common });
   });
 
-  test('v3: grupy dla znanych źródeł', () => {
+  test('v2: grupy dla znanych źródeł', () => {
     const cases = {
       retargeting_a: 'Remarketing zewnętrzny',
       retargeting_b: 'Remarketing zewnętrzny',
@@ -64,12 +59,12 @@ test.describe('mapowanie parametrów OneLink', () => {
     };
     for (const [source, group] of Object.entries(cases)) {
       const url = `https://www.example-shop.pl/?utm_source=${source}&utm_medium=x`;
-      const { links } = runPage(createBrowser(), { url, links: [PLAY], config: { version: '"v3"' } });
+      const { links } = runPage(createBrowser(), { url, links: [PLAY], config: { version: '"v2"' } });
       assert.equal(params(links[0]).pid, group, `source=${source}`);
     }
   });
 
-  test('v3: wyszukiwarka — organic osobno, płatne osobno', () => {
+  test('v2: wyszukiwarka — organic osobno, płatne osobno', () => {
     const cases = {
       'utm_source=google&utm_medium=organic': 'Organic',
       'utm_source=bing&utm_medium=organic': 'Organic',
@@ -78,7 +73,7 @@ test.describe('mapowanie parametrów OneLink', () => {
     };
     for (const [query, group] of Object.entries(cases)) {
       const url = `https://www.example-shop.pl/?${query}`;
-      const { links } = runPage(createBrowser(), { url, links: [PLAY], config: { version: '"v3"' } });
+      const { links } = runPage(createBrowser(), { url, links: [PLAY], config: { version: '"v2"' } });
       assert.equal(params(links[0]).pid, group, query);
     }
   });

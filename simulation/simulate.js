@@ -4,7 +4,7 @@
  * ┌   → simulate(): odsłony jednej ścieżki w atrapie przeglądarki ◀ TU JESTEŚ: wejście do simulate.js
  * │     → tag Attribution Link Rewriter podmienia link banera na OneLink
  * │     → parametry OneLinka z ostatniej odsłony → wiersz
- * └   → buildCsv(): każda ścieżka × wersja v1–v3
+ * └   → buildCsv(): każda ścieżka × wersja v1 i v2
  *       → simulation/simulation.csv (`npm run simulate`), pilnowany przez test/simulation.test.js
  *
  * Symulacja: przepuszcza ścieżki z scenarios.js przez tag Attribution Link Rewriter (harness z testów)
@@ -21,7 +21,7 @@ const scenarios = require('./scenarios');
 const OUTPUT = path.join(__dirname, 'simulation.csv');
 const BANNER_LINK = 'https://play.google.com/store/apps/details?id=pl.example.shop';
 const GA_COOKIE = '_ga=GA1.2.1234567890.1700000000';
-const VERSIONS = ['v1', 'v2', 'v3'];
+const VERSIONS = ['v1', 'v2'];
 const CAMPAIGN_PARAMS = /[?&](utm_[a-z]+|gclid|dclid|fbclid)=/;
 
 const COLUMNS = [

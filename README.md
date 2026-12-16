@@ -40,10 +40,10 @@ Zmienne w sekcji `KONFIGURACJA` na górze Rewritera: `testing`, `storage` (`"coo
 
 Wybór źródła: last non-direct click jak w GA4, czyli direct nie nadpisuje zapisanego źródła. Nowe źródło jest odczytywane przy wejściu z zewnątrz: ruch płatny i z UTM zawsze, inny raz na sesję.
 
-| Parametr OneLink | v1 | v2 (domyślnie) | v3 |
-|---|---|---|---|
-| `pid` | `af_smartscript` | `{source}` | grupa media source |
-| `c` | `af_smartscript_campaign` | `{medium}\|{campaign}` | grupa media source |
+| Parametr OneLink | v1 (domyślnie) | v2 |
+|---|---|---|
+| `pid` | `{source}` | grupa media source |
+| `c` | `{medium}\|{campaign}` | grupa media source |
 
 Stałe we wszystkich wersjach: `af_ad` = `utm_content`, `af_keywords` = `utm_term`, `af_channel` = `af_web_smartscript`, `af_sub1` = źródło, `af_sub2` = `{medium}\|{campaign}`, `af_sub3` = click id (`gclid` > `dclid` > `fbclid`) albo `{ad}\|{keyword}`, `af_sub4` = GA client id. Bez UTM źródło wynika z click id lub referrera jak w Universal Analytics, np. `gclid` → `google / cpc`, referrer z Google → `google / organic`, brak referrera → `direct / (none)`.
 

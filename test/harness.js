@@ -93,7 +93,7 @@ function matchSelector(selector, href) {
 }
 
 /**
- * Podmienia wartości w sekcji KONFIGURACJA, np. {version: '"v3"', testing: 'true'}.
+ * Podmienia wartości w sekcji KONFIGURACJA, np. {version: '"v2"', testing: 'true'}.
  */
 function applyConfig(source, config) {
   let out = source;

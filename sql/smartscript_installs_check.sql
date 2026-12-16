@@ -3,7 +3,7 @@
 -- Placeholdery: `your-project`, `appsflyer_brand_a`, `appsflyer_brand_b` — podmień na własne.
 -- Zapytanie nie było uruchomione na danych — przy pierwszym użyciu zrób dry-run.
 --
--- Mapowanie (wersja v2):
+-- Mapowanie (wersja v1):
 --   media_source / pid → utm_source
 --   campaign / c       → utm_medium|utm_campaign
 --   af_sub1            → utm_source

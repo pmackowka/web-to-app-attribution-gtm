@@ -35,8 +35,8 @@ var storage = "cookie";
 // Czas życia cookie `_smsc` w dniach (90 = bliżej okna atrybucji GA)
 var cookieDays = 30;
 
-// Wariant mapowania parametrów OneLink: "v1", "v2" lub "v3" (tabela w README)
-var version = "v2";
+// Wariant mapowania parametrów OneLink: "v1" lub "v2" (tabela w README)
+var version = "v1";
 
 // true = ruch web→app raportowany w AppsFlyer jako retargeting (jak sieci retargetingowe)
 var isRetargeting = false;
@@ -598,11 +598,11 @@ var generator = (function() {
 })();
 
 /* ==========================================================================
- * MAPOWANIE PARAMETRÓW (v1 / v2 / v3)
+ * MAPOWANIE PARAMETRÓW (v1 / v2)
  * ========================================================================== */
 
 /**
- * Grupowanie media source dla v3 — czytelniejsze raporty w UI AppsFlyer.
+ * Grupowanie media source dla v2 — czytelniejsze raporty w UI AppsFlyer.
  * Wzorce `utm_source` są przykładowe — podmień na źródła z własnego planu mediowego.
  */
 function getGroupedPID(trafficData) {
@@ -656,20 +656,14 @@ function getAdditionalParams(trafficData) {
 }
 
 function getOverwriteParams(trafficData) {
-    if (version == "v1") {
-        return [
-            {"name": "pid", "value": "af_smartscript"},
-            {"name": "c", "value": "af_smartscript_campaign"}
-        ];
-    }
-    if (version == "v3") {
+    if (version == "v2") {
         var group = getGroupedPID(trafficData);
         return [
             {"name": "pid", "value": group},
             {"name": "c", "value": group}
         ];
     }
-    // v2
+    // v1
     return [
         {"name": "pid", "value": trafficData.source},
         {"name": "c", "value": trafficData.medium + "|" + trafficData.campaign}

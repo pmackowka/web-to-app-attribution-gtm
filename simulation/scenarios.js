@@ -3,7 +3,7 @@
  *   package.json ("npm run simulate")
  *     → test/harness.js (atrapa przeglądarki + tag)
  * ┌   → simulation/scenarios.js: ścieżki odsłon ◀ TU JESTEŚ: wejście do scenarios.js
- * │     → simulation/simulate.js: każda ścieżka × wersja v1–v3 przez tag
+ * │     → simulation/simulate.js: każda ścieżka × wersja v1 i v2 przez tag
  * └       → simulation/simulation.csv: parametry OneLink dla AppsFlyer
  *
  * Hipotetyczne ścieżki użytkownika do symulacji. Ostatni krok = odsłona, na której użytkownik klika baner aplikacji.
