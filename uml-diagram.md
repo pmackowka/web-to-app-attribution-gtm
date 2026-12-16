@@ -1,6 +1,6 @@
 # Diagram sekwencji UML: źródło z www → instalacja w aplikacji
 
-Opis mechanizmu i konfiguracji: [README](README.md).
+Opis projektu: [README](README.md).
 
 ## Dwa etapy atrybucji
 
@@ -55,9 +55,9 @@ Druga linia przy strzałce: [plik · funkcja albo narzędzie], które wykonują 
 |---|---|---|---|
 | `Initialization - All Pages` | `gtm.init` | na początku odsłony | 🟧 Google tag (GA4): `page_view` i `_ga` |
 | `DOM Ready` | `gtm.dom` | gdy DOM jest gotowy | 🟩 Attribution Link Rewriter i observer banera |
-| Custom Event `mobile_app_banner` | `mobile_app_banner` | baner pojawił się na stronie | 🟩 Attribution Link Rewriter drugi raz |
+| Custom Event `mobile_app_banner` | `mobile_app_banner` | baner jest na stronie, pojawił się w ciągu 30 s albo doszedł w nim link | 🟩 Attribution Link Rewriter ponownie |
 
-<sub>Trigger to reguła w GTM, event to sygnał w dataLayer. `Initialization` i `DOM Ready` (typ Page View) są wbudowane, a ich eventy wysyła sam GTM. `mobile_app_banner` to Custom Event odpalany przez `dataLayer.push` z naszego banner observera. Google tag nie jest częścią tego repo, to typowa konfiguracja GA4 na stronie. Projekt zakłada zwykłą stronę wielostronicową, bez SPA.</sub>
+<sub>Trigger to reguła w GTM, event to sygnał w dataLayer. `Initialization` i `DOM Ready` są wbudowane, a ich eventy wysyła sam GTM. `mobile_app_banner` to Custom Event odpalany przez `dataLayer.push` z naszego banner observera. Google tag nie jest częścią tego repo, to typowa konfiguracja GA4 na stronie. Projekt zakłada zwykłą stronę wielostronicową, bez SPA.</sub>
 
 ```mermaid
 sequenceDiagram
@@ -102,14 +102,16 @@ sequenceDiagram
     S->>S: rozpoznaj źródło ruchu<br/>[parser.getData]
     C-->>S: GA client id z _ga i poprzednie źródło z _smsc<br/>[parser.getClientID, saver.getStoredValue]
     S->>C: utwórz albo nadpisz _smsc (źródło ruchu, 30 dni)<br/>[saver.pickCorrectData, saver.storeValue]
-    Note over S,C: model domyślny lastClick: późniejsze wejście direct nie nadpisuje kampanii
+    Note over S,C: last non-direct click: późniejsze wejście direct nie nadpisuje kampanii
     S->>W: podmień linki do sklepów na OneLink<br/>[generator.generateUrl]
 
-    opt baner dorysowany po DOM Ready
+    loop baner już jest, pojawia się w ciągu 30 s albo dostaje nowy link
         rect rgba(76,175,80,0.25)
-            L->>G: 🟩 event mobile_app_banner (dataLayer.push)<br/>[MutationObserver]
-            G->>S: 🟩 uruchom tag jeszcze raz<br/>[trigger Custom Event]
+            L->>G: 🟩 event mobile_app_banner (dataLayer.push)<br/>[observer · MutationObserver]
+            G->>S: 🟩 uruchom tag ponownie<br/>[trigger Custom Event]
         end
+        C-->>S: zapisane źródło z _smsc<br/>[saver.getStoredValue]
+        S->>W: podmień linki banera na OneLink<br/>[generator.generateUrl]
     end
 
     rect rgba(33,150,243,0.25)
