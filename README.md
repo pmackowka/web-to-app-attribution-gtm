@@ -9,11 +9,13 @@ Dwa tagi Google Tag Managera (Custom HTML), które zapamiętują źródło ruchu
 | Tag | Trigger i wariant odpalenia | Co skrypt robi przy tym odpaleniu |
 |---|---|---|
 | `Attribution Link Rewriter` | `DOM Ready - All Pages` (1. uruchomienie) | Czyta URL, referrer i `_ga`, zapisuje źródło w `_smsc` (direct go nie nadpisuje) i przepisuje na OneLink linki do sklepu, które już są w DOM. Na desktopie nic nie robi. |
-| | `Custom Event - mobile_app_banner`, pierwszy event (pojawił się baner) | Źródła już nie ustala od nowa: czyta zapisane `_smsc` (przy wejściu z UTM albo click id zapisuje te same dane jeszcze raz). Przepisuje linki, które doszły wraz z banerem. |
+| | `Custom Event - mobile_app_banner`, pierwszy event (baner jest albo się pojawił) | Źródła już nie ustala od nowa: czyta zapisane `_smsc` (przy wejściu z UTM albo click id zapisuje te same dane jeszcze raz). Przepisuje linki, które doszły wraz z banerem. |
 | | `Custom Event - mobile_app_banner`, kolejne eventy (dopisany link w banerze) | To samo co wyżej: czyta `_smsc` i przepisuje linki, także nowy. Linki przepisane wcześniej zostają bez zmian. |
 | `Mobile App Banner Observer` | `DOM Ready - All Pages`, baner już jest w DOM | Od razu wysyła `mobile_app_banner`, a potem obserwuje stronę do 30 s od `DOM Ready`. |
 | | `DOM Ready - All Pages`, banera jeszcze nie ma | Obserwuje stronę do 30 s i wysyła `mobile_app_banner`, gdy pojawi się baner albo link w istniejącym banerze. |
 | | `DOM Ready - All Pages`, baner nie pojawił się w 30 s | Po 30 s rozłącza obserwatora i nic więcej nie robi, więc linki banera zostają bez parametrów. |
+
+Oba tagi działają tylko przy zgodzie `ad_storage` i `analytics_storage`, ustawionej w GTM jako dodatkowa zgoda wymagana przez tag.
 
 Żaden tag nie obsługuje kliknięcia. Rewriter wpisuje parametry w `href` z wyprzedzeniem, a klik to zwykłe przejście pod OneLink, wtedy AppsFlyer dostaje parametry z URL. Tag nie dokleja `deep_link_value`, więc ekran aplikacji po otwarciu zależy od konfiguracji OneLinka w AppsFlyerze.
 
@@ -60,6 +62,6 @@ Gdy `_ga` nie istnieje w chwili zapisu, tag doczytuje `cid` przy następnym uruc
 ## Ograniczenia
 
 - **`gbraid`/`wbraid`:** Google Ads na iOS często przekazuje je zamiast `gclid`. Tag ich nie obsługuje, więc wizyta bez UTM wygląda jak `google / organic` albo `direct`.
-- **Limit `pid`:** tag ucina do 50 znaków, dokumentacja AppsFlyer podaje 150 (niezweryfikowane na stronie źródłowej).
+- **Limit `pid`:** tag ucina do 50 znaków, choć AppsFlyer dopuszcza 150.
 
-Dokumentacja: [Smart Script V2](https://dev.appsflyer.com/hc/docs/dl_smart_script_v2), [parametry atrybucji AppsFlyer](https://support.appsflyer.com/hc/en-us/articles/207447163).
+Dokumentacja: [parametry atrybucji AppsFlyer](https://support.appsflyer.com/hc/en-us/articles/207447163).
