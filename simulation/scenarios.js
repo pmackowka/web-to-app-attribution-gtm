@@ -6,7 +6,7 @@
  * │     → simulation/simulate.js: każda ścieżka × wersja v1–v3 przez tag
  * └       → simulation/simulation.csv: parametry OneLink dla AppsFlyer
  *
- * Hipotetyczne ścieżki użytkownika do symulacji. Ostatni krok = odsłona, na której użytkownik klika baner aplikacji.
+ * Hipotetyczne ścieżki użytkownika do symulacji. Ostatni krok = odsłona, na której użytkownik klika baner kierujący do aplikacji mobilnej (nie baner RODO ani reklamowy).
  *
  * Krok: { label, url, referrer?, newSession?, expireCookie? }
  * - newSession: nowa sesja przed odsłoną (usunięte cookie sesyjne `_smsess`)
@@ -18,12 +18,12 @@ const GOOGLE = 'https://www.google.com/';
 module.exports = [
   {
     id: 'S01',
-    name: 'Google Ads, klik w baner na stronie wejścia',
+    name: 'Google Ads, klik w baner kierujący do aplikacji na stronie wejścia',
     steps: [{ label: 'reklama Google Ads (gclid)', url: HOST + '?gclid=G1' }],
   },
   {
     id: 'S02',
-    name: 'Google Ads, baner na innej podstronie',
+    name: 'Google Ads, baner kierujący do aplikacji na innej podstronie',
     steps: [
       { label: 'reklama Google Ads (gclid)', url: HOST + '?gclid=G1' },
       { label: 'podstrona kategorii', url: HOST + 'damskie', referrer: HOST },
