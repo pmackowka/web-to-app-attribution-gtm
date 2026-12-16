@@ -1,50 +1,86 @@
 # GitHub Actions: jak to działa i które akcje się przydadzą
 
-Stan na 2026-12-15. Wersje akcji i etykiety maszyn sprawdzone w dokumentacji GitHuba i w repozytoriach akcji. Numery wersji się zmieniają, więc przed użyciem zajrzyj do zakładki Releases danej akcji.
+Stan na 2026-12-16. Wersje akcji sprawdzone w dokumentacji GitHuba i w repozytoriach akcji. Numery wersji się zmieniają, więc przed użyciem zajrzyj do zakładki Releases danej akcji.
 
 ## 1. Czym jest GitHub Actions
 
 GitHub Actions to system automatyzacji wbudowany w GitHuba. Po zdarzeniu w repozytorium (push, pull request, harmonogram, ręczne uruchomienie) GitHub uruchamia na swojej maszynie kolejne kroki zapisane w pliku YAML. Najczęściej to testy (CI), ale tak samo można zbudować obraz Dockera, wdrożyć usługę albo odświeżyć dane.
 
-Pięć pojęć, od największego do najmniejszego:
+Pojęcia, od największego do najmniejszego. ★ oznacza to, czego używa nasz `ci.yml`.
 
-| Pojęcie | Co to jest | W naszym `ci.yml` |
+| Pojęcie | Co to jest | Możliwe wartości lub przykład |
 |---|---|---|
-| Event | Zdarzenie, które startuje workflow | `push` na `main` i `pull_request` |
-| Workflow | Jeden plik YAML w `.github/workflows/` | `ci.yml` |
-| Job | Grupa kroków wykonywana na jednej maszynie | `test` |
-| Step | Pojedynczy krok: polecenie (`run:`) albo akcja (`uses:`) | `checkout`, `setup-node`, `npm test` |
-| Action | Gotowy, wielokrotnego użytku krok napisany przez kogoś innego (albo przez Ciebie) | `actions/checkout`, `actions/setup-node` |
+| Event | Zdarzenie, które startuje workflow | `push` ★: ktoś wypchnął commity (u nas na `main`).<br>`pull_request` ★: ktoś otworzył albo zaktualizował pull request.<br>`schedule`: harmonogram w składni cron, domyślnie w UTC, najczęściej co 5 minut.<br>`workflow_dispatch`: ręczne uruchomienie z GitHuba, API albo `gh`.<br>`workflow_call`: ten workflow wywołuje inny workflow.<br>`release`: ktoś opublikował albo zmienił release.<br>`issues`: ktoś otworzył, edytował albo zamknął issue. |
+| Workflow | Jeden plik YAML z całym procesem | `.github/workflows/ci.yml` ★ |
+| Job | Grupa kroków na jednej, własnej maszynie | `test` ★ |
+| Step | Pojedynczy krok joba, jest albo `run:`, albo `uses:` | trzy kroki w jobie `test` ★ |
+| `run:` | Krok, w którym sam piszesz polecenie do terminala | `run: npm test` ★ |
+| `uses:` | Krok, w którym wywołujesz akcję, czyli gotowy kod napisany wcześniej | `uses: actions/checkout@v5` ★ |
+
+Uniwersalny szkielet, co w czym siedzi:
+
+```yaml
+name: <nazwa workflow>
+
+on:                        # EVENT: kiedy uruchomić
+  <event>:
+
+permissions:               # co wolno zrobić w repozytorium
+  contents: read
+
+jobs:                      # JOBY: jeden albo wiele
+  <job_1>:
+    runs-on: <system>      # maszyna tylko dla tego joba
+    steps:                 # KROKI: wykonywane po kolei
+      - uses: <właściciel>/<akcja>@<wersja>   # gotowa akcja
+        with:
+          <parametr>: <wartość>               # ustawienia akcji
+      - run: <polecenie>                      # własna komenda
+
+  <job_2>:
+    needs: <job_1>         # poczekaj, aż job_1 się uda
+    runs-on: <system>      # druga, niezależna maszyna
+    steps:
+      - run: <polecenie>
+```
 
 ## 2. Co dzieje się pod spodem
 
+Każdy job dostaje własną, świeżą maszynę. Joby nie widzą nawzajem swoich plików, więc plik przekazuje się jako artefakt.
+
 ```
 event (push)
-  → GitHub czyta workflow z .github/workflows/
-    → dla każdego job: rezerwuje świeżą maszynę wirtualną (runner)
-      → kroki po kolei: pobranie kodu → instalacja narzędzi → polecenia
-        → kod wyjścia ≠ 0 w którymkolwiek kroku = job czerwony
-      → maszyna jest usuwana
+  └─ workflow
+       │
+       ├─ job: build                          ◀ maszyna A (świeży Ubuntu)
+       │    1. uses: actions/checkout
+       │    2. run: <polecenie>                  powstaje plik raport.csv
+       │    3. uses: actions/upload-artifact ──┐
+       │    koniec: maszyna A jest usuwana     │
+       │                                       ▼
+       │                              artefakt „raport”
+       │                              (przechowuje go GitHub)
+       │                                       │
+       └─ job: deploy  (needs: build)          │  ◀ maszyna B (drugi świeży Ubuntu)
+            1. uses: actions/download-artifact ◀┘  dopiero teraz jest tu raport.csv
+            2. run: <polecenie na raport.csv>
+            koniec: maszyna B jest usuwana
 ```
 
-- **Runner to zwykła maszyna wirtualna** (np. Ubuntu), na której działa program nasłuchujący zadań od GitHuba. Każdy job dostaje świeżą, pustą maszynę ([docs](https://docs.github.com/en/actions/get-started/understand-github-actions)), dlatego pierwszym krokiem jest prawie zawsze `actions/checkout`: bez niego na maszynie nie ma Twojego kodu.
-- **Kroki jednego joba dzielą maszynę**, więc plik zapisany w kroku 2 jest widoczny w kroku 3. **Joby nie dzielą nic**: żeby przekazać plik z jednego joba do drugiego, używasz artefaktów (`upload-artifact` i `download-artifact`), a dla zależności cache (`actions/cache`).
-- **Joby działają równolegle**, chyba że ustawisz kolejność przez `needs:`. Domyślny `timeout-minutes` jednego joba to 360 minut, a macierz (`strategy.matrix`) może wygenerować do 256 jobów na przebieg ([docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
-- **Dostęp do repozytorium** daje tymczasowy token `GITHUB_TOKEN`. Sekcja `permissions:` w workflow zawęża jego uprawnienia, u nas do `contents: read`.
+Strategie uruchamiania jobów ([docs](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)):
 
-## 3. Czym jest akcja i skąd ją brać
+| Strategia | Zapis | Przebieg | Kiedy |
+|---|---|---|---|
+| Domyślna | nic nie piszesz | `lint` i `test` startują równolegle | joby od siebie nie zależą |
+| Kolejność | `needs: build` | `build` → `deploy`; gdy `build` padnie, `deploy` jest pomijany | drugi job potrzebuje wyniku pierwszego |
+| Macierz | `strategy.matrix` | jeden job powiela się na warianty (Node 22, Node 24), każdy na własnej maszynie, równolegle; `max-parallel` ogranicza liczbę naraz | to samo trzeba sprawdzić w kilku wersjach albo systemach |
 
-Akcja to repozytorium z plikiem `action.yml` w korzeniu, który opisuje wejścia (`with:`), wyjścia i sposób uruchomienia. Są trzy rodzaje ([docs](https://docs.github.com/en/actions/concepts/workflows-and-actions/custom-actions)):
+## 3. Czym jest akcja
 
-1. **JavaScript:** działa bezpośrednio na maszynie (`checkout`, `setup-node`).
-2. **Docker container:** działa w kontenerze z własnym środowiskiem.
-3. **Composite:** pakiet kilku kroków `run:` i `uses:` pod jedną nazwą.
+Akcja to gotowy krok z cudzego albo Twojego repozytorium, wywoływany przez `uses: właściciel/repozytorium@wersja`.
 
-Zapis `uses: właściciel/repozytorium@wersja`:
-
-- `actions/...` to akcje GitHuba (około 30 realnych). Reszta to akcje innych firm i osób, np. `google-github-actions/...` czy `astral-sh/...`.
-- **Wersja po `@`** to tag wersji (`@v7`), gałąź (`@main`) albo pełny SHA commita. Tag można przesunąć, SHA nie. Dla akcji spoza GitHuba, które dostają Twój kod i sekrety, przypinaj SHA albo przynajmniej tag i czytaj kod akcji.
-- **Własna akcja** w tym samym repozytorium: `uses: ./.github/actions/nazwa`.
+- `actions/...` są od GitHuba, reszta od innych firm i osób.
+- Cudzym akcjom przypinaj wersję (`@v7` albo pełny SHA commita), bo dostają Twój kod i sekrety.
 
 ## 4. Top 15 akcji do analityki i inżynierii danych
 
@@ -76,28 +112,7 @@ Uwagi do tabeli:
 - `pre-commit/action` pominąłem: jej README mówi, że działa w trybie „maintenance-only”. Zamiast niej Ruff (nr 4) albo `pre-commit.ci`.
 - Akcje 1, 2, 5–8 i 14 są od GitHuba. Pozostałe pochodzą od innych firm (Astral, Google, Docker, HashiCorp, `dorny`), więc stosuj zasadę z punktu 3 o przypinaniu wersji.
 
-## 5. Minimalny wzór dla projektu danych
-
-```yaml
-name: CI
-on:
-  pull_request:
-permissions:
-  contents: read
-jobs:
-  test:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
-        with:
-          enable-cache: true
-      - run: uv run --frozen pytest
-```
-
-To szkielet, nie część repozytorium: ten projekt używa `setup-node` i `npm test`.
-
-## 6. Maszyny i koszt w skrócie
+## 5. Maszyny i koszt w skrócie
 
 - **Wybór systemu:** w jobie ustawiasz `runs-on:` na jeden z trzech systemów GitHuba: Ubuntu, Windows albo macOS (np. `ubuntu-24.04`). W analityce i inżynierii danych wystarcza Ubuntu.
 - **Koszt zależy od typu repozytorium:** w repozytorium publicznym standardowe maszyny wszystkich trzech systemów są darmowe, a w prywatnym zużywają minuty z planu i potem są płatne ([docs](https://docs.github.com/en/actions/concepts/billing-and-usage)). Ten projekt jest publiczny.
