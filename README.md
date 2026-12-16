@@ -35,13 +35,6 @@ git diff simulation/simulation.csv
 
 # 4. Sprawdź tag i aktualność CSV (to samo uruchamia CI)
 npm test
-
-# 5. Zacommituj kod razem z CSV (bez CSV CI będzie czerwone)
-git add simulation/
-git commit -m "feat: opis zmiany"
-
-# 6. Wypchnij (CI nie generuje CSV, tylko go sprawdza)
-git push
 ```
 
 Wynik symulacji ([`simulation/simulation.csv`](simulation/simulation.csv)): ścieżka użytkownika, adres lądowania i to, co trafia do AppsFlyera.
