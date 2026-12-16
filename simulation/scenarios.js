@@ -6,7 +6,7 @@
  * │     → simulation/simulate.js: każda ścieżka × wersja v1–v3 przez tag
  * └       → simulation/simulation.csv: parametry OneLink dla AppsFlyer
  *
- * Hipotetyczne ścieżki użytkownika do symulacji. Ostatni krok = odsłona, na której użytkownik klika baner kierujący do aplikacji mobilnej (nie baner RODO ani reklamowy).
+ * Hipotetyczne ścieżki użytkownika do symulacji. Ostatni krok = odsłona, na której użytkownik klika baner aplikacji.
  *
  * Krok: { label, url, referrer?, newSession?, expireCookie? }
  * - newSession: nowa sesja przed odsłoną (usunięte cookie sesyjne `_smsess`)
