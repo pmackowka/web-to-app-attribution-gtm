@@ -205,6 +205,15 @@ test.describe('enkodowanie i limity', () => {
     assert.equal(p.af_sub2, 'cpc|' + campaign);
   });
 
+  test('znaki niedozwolone w pid zamieniane na _, af_sub1 bez zmian', () => {
+    const source = 'a/b<c>d*e&f?g\\h';
+    const url = 'https://www.example-shop.pl/?utm_medium=m&utm_source=' + encodeURIComponent(source);
+    const { links } = runPage(createBrowser(), { url, links: [PLAY] });
+    const p = params(links[0]);
+    assert.equal(p.pid, 'a_b_c_d_e_f_g_h');
+    assert.equal(p.af_sub1, source);
+  });
+
   test('c ucinane do 100 znaków, pid do 50', () => {
     const long = 'x'.repeat(300);
     const url = `https://www.example-shop.pl/?utm_source=${long}&utm_medium=m&utm_campaign=${long}`;

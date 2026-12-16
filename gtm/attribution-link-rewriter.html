@@ -500,6 +500,10 @@ var generator = (function() {
 
     function prepareValue(name, value) {
         value = String(value);
+        if (name == "pid") {
+            // FIX: AppsFlyer nie atrybuuje linku, gdy pid zawiera któryś z tych znaków, także z utm_source
+            value = value.replace(/[\/<>*&?\\]/g, "_");
+        }
         if (limits.hasOwnProperty(name)) {
             // FIX: addParam ucinał do limitu-1, updateParam do limitu — teraz spójnie
             value = value.substr(0, limits[name]);
