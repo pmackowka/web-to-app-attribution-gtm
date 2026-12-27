@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> **Status od 2026-12-27: ZAMROŻONY.** Projekt jest ukończony i nie jest rozwijany. Niczego nie naprawiaj, nie aktualizuj i nie włączaj bez prośby właściciela. Nic nie uruchamia się z harmonogramu; workflow `CI` rusza tylko po pushu i pull requeście. Przywrócenie: niczego nie trzeba włączać, usuń tę notkę i zdanie o statusie z `README.md`.
+
 Kontekst projektu dla kolejnych sesji. Opis mechanizmu: `README.md`, tagi i triggery w GTM: `gtm-diagram.md`, konfiguracja i mapowanie parametrów: sekcje w `gtm/attribution-link-rewriter.html`.
 
 ## Co to jest

@@ -4,6 +4,8 @@
 
 Dwa tagi Google Tag Managera (Custom HTML), które zapamiętują źródło ruchu na stronie www (UTM, `gclid`/`dclid`/`fbclid`, referrer, GA client id) i dokładają je do linków do aplikacji, czyli do AppsFlyer OneLink. Instalacja i zakup w aplikacji trafiają wtedy do kampanii, która przyprowadziła użytkownika na stronę. Bez tego AppsFlyer widzi taką instalację jako ruch „z www” albo organic.
 
+> **Status:** projekt ukończony, nie jest już rozwijany.
+
 ## Co dzieje się w GTM
 
 | Tag | Trigger i wariant odpalenia | Co skrypt robi przy tym odpaleniu |
